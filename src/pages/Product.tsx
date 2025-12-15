@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useListingsStore, type EscrowState } from "@/stores/listingsStore";
+import { UPIPaymentModal } from "@/components/payment/UPIPaymentModal";
 
 const escrowSteps: { state: EscrowState; label: string; description: string }[] = [
   { state: "INITIATED", label: "Payment Initiated", description: "Processing your payment..." },
@@ -39,6 +40,7 @@ const Product = () => {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showUPIPayment, setShowUPIPayment] = useState(false);
 
   const currentEscrowState = escrowStates[productId] || "NONE";
 
@@ -81,22 +83,25 @@ const Product = () => {
 
   const handleBuyNow = async () => {
     if (currentEscrowState !== "NONE") return;
-    
+    setShowUPIPayment(true);
+  };
+
+  const handlePaymentSuccess = async () => {
     setIsProcessing(true);
-    toast.success("Initiating secure escrow payment...");
     
-    // Simulate escrow flow
+    // Simulate escrow flow after successful payment
     setEscrowState(productId, "INITIATED");
     
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(resolve => setTimeout(resolve, 1500));
     setEscrowState(productId, "ESCROW_HOLD");
-    toast.success("Payment secured in escrow!");
+    toast.success("Payment secured in escrow! Awaiting delivery.");
     
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(resolve => setTimeout(resolve, 3000));
     setEscrowState(productId, "DELIVERED");
     toast.info("Seller marked as delivered. Please confirm receipt.");
     
     setIsProcessing(false);
+    setShowUPIPayment(false);
   };
 
   const handleConfirmDelivery = async () => {
@@ -438,6 +443,16 @@ const Product = () => {
           </motion.div>
         </div>
       </main>
+
+      {/* UPI Payment Modal */}
+      <UPIPaymentModal
+        isOpen={showUPIPayment}
+        onClose={() => setShowUPIPayment(false)}
+        amount={product.price}
+        productTitle={product.title}
+        sellerName={product.seller}
+        onPaymentSuccess={handlePaymentSuccess}
+      />
     </div>
   );
 };
