@@ -1,0 +1,445 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { Logo } from "@/components/icons/Logo";
+import { Button } from "@/components/ui/button";
+import { 
+  ArrowLeft,
+  Shield, 
+  Star, 
+  Heart,
+  MessageSquare,
+  CheckCircle2,
+  MapPin,
+  Clock,
+  Share2,
+  Sparkles,
+  Package,
+  Loader2
+} from "lucide-react";
+import { toast } from "sonner";
+import { useListingsStore, type EscrowState } from "@/stores/listingsStore";
+
+const escrowSteps: { state: EscrowState; label: string; description: string }[] = [
+  { state: "INITIATED", label: "Payment Initiated", description: "Processing your payment..." },
+  { state: "ESCROW_HOLD", label: "In Escrow", description: "Funds secured. Awaiting delivery..." },
+  { state: "DELIVERED", label: "Delivered", description: "Confirm you received the item" },
+  { state: "RELEASED", label: "Complete", description: "Payment released to seller" },
+];
+
+const Product = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const productId = parseInt(id || "0");
+  
+  const listing = useListingsStore((state) => state.getListingById(productId));
+  const escrowStates = useListingsStore((state) => state.escrowStates);
+  const setEscrowState = useListingsStore((state) => state.setEscrowState);
+  
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const currentEscrowState = escrowStates[productId] || "NONE";
+
+  // Fallback product data if not found in store
+  const product = listing || {
+    id: productId,
+    title: "MacBook Air M1 2020",
+    description: "Selling my MacBook Air M1 as I'm upgrading to the new M3 model. The laptop is in excellent condition with no scratches or dents. Battery health is at 92%. Comes with original charger and box. Perfect for coding, design work, or everyday use. Great for any CS/IT student.",
+    price: 55000,
+    originalPrice: 92900,
+    condition: "Good",
+    seller: "Priya M.",
+    image: "💻",
+    rating: 5.0,
+    reviews: 12,
+    verified: true,
+    category: "electronics",
+  };
+
+  const sellerInfo = {
+    name: product.seller,
+    avatar: product.seller.charAt(0),
+    college: "IIT Delhi",
+    year: "4th Year",
+    department: "Computer Science",
+    rating: product.rating,
+    reviews: product.reviews,
+    transactions: 8,
+    memberSince: "Aug 2022",
+    responseTime: "< 1 hour",
+    verified: product.verified,
+  };
+
+  const aiPricingAnalysis = {
+    fairPrice: Math.round(product.price * 0.95),
+    marketAverage: Math.round(product.price * 1.18),
+    verdict: "Great Deal",
+    confidence: 94,
+  };
+
+  const handleBuyNow = async () => {
+    if (currentEscrowState !== "NONE") return;
+    
+    setIsProcessing(true);
+    toast.success("Initiating secure escrow payment...");
+    
+    // Simulate escrow flow
+    setEscrowState(productId, "INITIATED");
+    
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setEscrowState(productId, "ESCROW_HOLD");
+    toast.success("Payment secured in escrow!");
+    
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setEscrowState(productId, "DELIVERED");
+    toast.info("Seller marked as delivered. Please confirm receipt.");
+    
+    setIsProcessing(false);
+  };
+
+  const handleConfirmDelivery = async () => {
+    setIsProcessing(true);
+    toast.success("Confirming delivery...");
+    
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    setEscrowState(productId, "RELEASED");
+    toast.success("Payment released to seller! Transaction complete.");
+    
+    setIsProcessing(false);
+  };
+
+  const handleMakeOffer = () => {
+    navigate(`/chat/${productId}`);
+  };
+
+  const getCurrentStepIndex = () => {
+    return escrowSteps.findIndex(s => s.state === currentEscrowState);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Link to="/marketplace">
+                <Button variant="ghost" size="icon">
+                  <ArrowLeft className="w-5 h-5" />
+                </Button>
+              </Link>
+              <Logo size="sm" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => {
+                navigator.clipboard.writeText(window.location.href);
+                toast.success("Link copied!");
+              }}>
+                <Share2 className="w-5 h-5" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setIsWishlisted(!isWishlisted)}
+              >
+                <Heart className={`w-5 h-5 ${isWishlisted ? "fill-destructive text-destructive" : ""}`} />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-6">
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Left - Images */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="space-y-4"
+          >
+            {/* Main Image */}
+            <div className="aspect-square rounded-2xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center relative overflow-hidden">
+              <span className="text-9xl">{product.image}</span>
+              
+              {/* Badges */}
+              <div className="absolute top-4 left-4 flex flex-col gap-2">
+                <div className="escrow-secured">
+                  <Shield className="w-4 h-4" />
+                  Escrow Protected
+                </div>
+                <div className="px-3 py-1.5 rounded-lg bg-destructive text-destructive-foreground text-sm font-bold">
+                  {Math.round((1 - product.price / product.originalPrice) * 100)}% OFF
+                </div>
+              </div>
+            </div>
+
+            {/* Thumbnails */}
+            <div className="flex gap-3">
+              {[product.image, "📱", "🔌"].map((img, i) => (
+                <button
+                  key={i}
+                  onClick={() => setSelectedImage(i)}
+                  className={`w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl transition-all ${
+                    selectedImage === i ? "ring-2 ring-secondary ring-offset-2" : ""
+                  }`}
+                >
+                  {img}
+                </button>
+              ))}
+            </div>
+
+            {/* AI Price Analysis */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="p-4 rounded-xl bg-gradient-to-r from-success/10 to-secondary/10 border border-success/20"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-success to-secondary flex items-center justify-center text-success-foreground">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">AI Price Analysis</h4>
+                    <span className="text-sm text-muted-foreground">{aiPricingAnalysis.confidence}% confidence</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4 text-sm">
+                    <div>
+                      <p className="text-muted-foreground">Listed</p>
+                      <p className="font-semibold">₹{product.price.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Fair Price</p>
+                      <p className="font-semibold text-success">₹{aiPricingAnalysis.fairPrice.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Market Avg</p>
+                      <p className="font-semibold">₹{aiPricingAnalysis.marketAverage.toLocaleString()}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 px-3 py-1.5 rounded-lg bg-success/20 text-success text-sm font-medium inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {aiPricingAnalysis.verdict} - Below fair price!
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+
+          {/* Right - Details */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="space-y-6"
+          >
+            {/* Title & Price */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 rounded-lg bg-muted text-sm font-medium">{product.category}</span>
+                <span className="px-3 py-1 rounded-lg bg-secondary/10 text-secondary text-sm font-medium">{product.condition}</span>
+              </div>
+              <h1 className="text-3xl font-display font-bold">{product.title}</h1>
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl font-bold text-secondary">₹{product.price.toLocaleString()}</span>
+                <span className="text-xl text-muted-foreground line-through">₹{product.originalPrice.toLocaleString()}</span>
+              </div>
+            </div>
+
+            {/* Meta */}
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Clock className="w-4 h-4" />
+                2 days ago
+              </span>
+              <span>234 views</span>
+              <span>18 wishlisted</span>
+            </div>
+
+            {/* Description */}
+            <div className="space-y-2">
+              <h3 className="font-semibold">Description</h3>
+              <p className="text-muted-foreground">{product.description}</p>
+            </div>
+
+            {/* Meetup Locations */}
+            <div className="space-y-2">
+              <h3 className="font-semibold flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-secondary" />
+                Preferred Meetup Spots
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {["Library", "Hostel Block", "Academic Block"].map((spot) => (
+                  <span key={spot} className="px-3 py-1.5 rounded-lg bg-muted text-sm">
+                    {spot}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Escrow Progress */}
+            {currentEscrowState !== "NONE" && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-4 rounded-xl bg-card border border-border space-y-4"
+              >
+                <h3 className="font-semibold flex items-center gap-2">
+                  <Package className="w-5 h-5 text-secondary" />
+                  Escrow Status
+                </h3>
+                <div className="space-y-3">
+                  {escrowSteps.map((step, index) => {
+                    const currentIndex = getCurrentStepIndex();
+                    const isComplete = index < currentIndex;
+                    const isCurrent = index === currentIndex;
+                    
+                    return (
+                      <div key={step.state} className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+                          isComplete ? "bg-success text-success-foreground" :
+                          isCurrent ? "bg-secondary text-secondary-foreground" :
+                          "bg-muted text-muted-foreground"
+                        }`}>
+                          {isComplete ? <CheckCircle2 className="w-4 h-4" /> : index + 1}
+                        </div>
+                        <div className="flex-1">
+                          <p className={`font-medium ${isCurrent ? "text-secondary" : ""}`}>{step.label}</p>
+                          {isCurrent && (
+                            <p className="text-sm text-muted-foreground">{step.description}</p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                
+                {currentEscrowState === "DELIVERED" && (
+                  <Button 
+                    variant="hero" 
+                    className="w-full" 
+                    onClick={handleConfirmDelivery}
+                    disabled={isProcessing}
+                  >
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        Confirm Delivery
+                      </>
+                    )}
+                  </Button>
+                )}
+              </motion.div>
+            )}
+
+            {/* Seller Card */}
+            <div className="p-4 rounded-xl bg-card border border-border space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-primary-foreground font-bold text-lg">
+                    {sellerInfo.avatar}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold">{sellerInfo.name}</span>
+                      {sellerInfo.verified && (
+                        <CheckCircle2 className="w-4 h-4 text-success" />
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {sellerInfo.department} • {sellerInfo.year}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center gap-1">
+                    <Star className="w-4 h-4 fill-accent text-accent" />
+                    <span className="font-semibold">{sellerInfo.rating}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{sellerInfo.reviews} reviews</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 py-3 border-t border-b border-border">
+                <div className="text-center">
+                  <p className="font-semibold">{sellerInfo.transactions}</p>
+                  <p className="text-xs text-muted-foreground">Transactions</p>
+                </div>
+                <div className="text-center">
+                  <p className="font-semibold">{sellerInfo.responseTime}</p>
+                  <p className="text-xs text-muted-foreground">Response</p>
+                </div>
+                <div className="text-center">
+                  <p className="font-semibold">{sellerInfo.memberSince}</p>
+                  <p className="text-xs text-muted-foreground">Member Since</p>
+                </div>
+              </div>
+
+              <Link to={`/chat/${productId}`}>
+                <Button variant="outline" className="w-full gap-2">
+                  <MessageSquare className="w-4 h-4" />
+                  Message Seller
+                </Button>
+              </Link>
+            </div>
+
+            {/* Action Buttons */}
+            {currentEscrowState === "NONE" && (
+              <div className="flex gap-3">
+                <Button 
+                  variant="hero" 
+                  size="lg" 
+                  className="flex-1" 
+                  onClick={handleBuyNow}
+                  disabled={isProcessing}
+                >
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <Shield className="w-5 h-5" />
+                      Buy with Escrow
+                    </>
+                  )}
+                </Button>
+                <Button variant="secondary" size="lg" className="flex-1" onClick={handleMakeOffer}>
+                  <Sparkles className="w-5 h-5" />
+                  AI Negotiate
+                </Button>
+              </div>
+            )}
+
+            {currentEscrowState === "RELEASED" && (
+              <div className="p-4 rounded-xl bg-success/10 border border-success/20 text-center">
+                <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-2" />
+                <p className="font-semibold text-success">Transaction Complete!</p>
+                <p className="text-sm text-muted-foreground">Thank you for using CampusX</p>
+              </div>
+            )}
+
+            {/* Safety Note */}
+            <div className="p-3 rounded-lg bg-success/10 border border-success/20 flex items-start gap-3">
+              <Shield className="w-5 h-5 text-success mt-0.5" />
+              <div className="text-sm">
+                <p className="font-medium text-success">Buyer Protection Active</p>
+                <p className="text-muted-foreground">Your payment is held in escrow until you confirm delivery. Full refund if item doesn't match description.</p>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default Product;
