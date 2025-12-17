@@ -1,80 +1,170 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/icons/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
-  Mail, 
   Lock, 
   ArrowRight, 
   Shield, 
   Eye, 
   EyeOff, 
   User,
-  CheckCircle2,
-  AlertCircle
+  Phone,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
 import { toast } from "sonner";
-import { isValidOdishaCollegeEmail, getCollegeNameFromEmail } from "@/lib/collegeValidation";
-
-type Step = "email" | "verify";
 
 const Signup = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [otp, setOtp] = useState("");
+  
+  // Form fields
+  const [fullName, setFullName] = useState("");
+  const [collegeName, setCollegeName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [collegeEmail, setCollegeEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
-  const handleEmailSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validate name
-    if (name.trim().length < 3) {
-      toast.error("Please enter your full name");
-      return;
+  // Validation state
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Prefill from sessionStorage when coming back from change-email
+  useEffect(() => {
+    const dataRaw = sessionStorage.getItem("signupData");
+    if (!dataRaw) return;
+    try {
+      const data = JSON.parse(dataRaw);
+      if (data.fullName) setFullName(data.fullName);
+      if (data.collegeName) setCollegeName(data.collegeName);
+      if (data.collegeEmail) setCollegeEmail(data.collegeEmail);
+      if (data.phoneNumber) setPhoneNumber(data.phoneNumber);
+    } catch (err) {
+      // ignore
     }
-    
-    // Validate Odisha college email
-    if (!isValidOdishaCollegeEmail(email)) {
-      toast.error("❌ Please use a valid Odisha college/university email address");
-      return;
+  }, []);
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    // Full Name validation
+    if (!fullName.trim()) {
+      newErrors.fullName = "Full name is required";
+    } else if (fullName.trim().length < 3) {
+      newErrors.fullName = "Full name must be at least 3 characters";
     }
-    
-    // Validate password
-    if (password.length < 8) {
-      toast.error("Password must be at least 8 characters long");
-      return;
+
+    // College Name validation
+    if (!collegeName.trim()) {
+      newErrors.collegeName = "College name is required";
+    } else if (collegeName.trim().length < 3) {
+      newErrors.collegeName = "College name must be at least 3 characters";
     }
-    
-    setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const collegeName = getCollegeNameFromEmail(email);
-    toast.success(`✉️ Verification code sent to your ${collegeName} email!`);
-    setStep("verify");
-    setIsLoading(false);
+
+    // Phone Number validation
+    const phoneRegex = /^[0-9]{10}$/;
+    if (!phoneNumber) {
+      newErrors.phoneNumber = "Phone number is required";
+    } else if (!phoneRegex.test(phoneNumber)) {
+      newErrors.phoneNumber = "Phone number must be exactly 10 digits";
+    }
+
+    // College Email validation
+    if (!collegeEmail.trim()) {
+      newErrors.collegeEmail = "College email is required";
+    } else {
+      const email = collegeEmail.trim().toLowerCase();
+      const parts = email.split("@");
+      if (parts.length !== 2) {
+        newErrors.collegeEmail = "Enter a valid email address";
+      } else {
+        const domain = parts[1];
+        const publicDomains = [
+          "gmail.com",
+          "yahoo.com",
+          "outlook.com",
+          "hotmail.com",
+          "live.com",
+          "aol.com",
+          "icloud.com"
+        ];
+
+        const isPublic = publicDomains.includes(domain);
+
+        const isCollegeDomain = /\.(ac|edu)(\.[a-z]{2,})?$/i.test(domain);
+
+        if (isPublic || !isCollegeDomain) {
+          newErrors.collegeEmail = "Please use your college email (no Gmail/Yahoo/etc.)";
+        }
+      }
+    }
+
+    // Password validation
+    if (!password) {
+      newErrors.password = "Password is required";
+    } else if (password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters";
+    }
+
+    // Confirm Password validation
+    if (!confirmPassword) {
+      newErrors.confirmPassword = "Please confirm your password";
+    } else if (password !== confirmPassword) {
+      newErrors.confirmPassword = "Passwords do not match";
+    }
+
+    // Terms agreement validation
+    if (!agreedToTerms) {
+      newErrors.terms = "You must agree to the Terms & Conditions";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
-  const handleVerifySubmit = async (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (otp.length !== 6) {
-      toast.error("Please enter the 6-digit verification code");
+    if (!validateForm()) {
       return;
     }
-    
+
     setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 1500));
     
-    const collegeName = getCollegeNameFromEmail(email);
-    toast.success(`🎉 Account verified! Welcome to CampusX, ${collegeName} student!`);
-    navigate("/marketplace");
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    // Mock OTP generation (in real app, backend would send this)
+    const mockOTP = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    // Store signup data in sessionStorage for OTP page
+    sessionStorage.setItem("signupData", JSON.stringify({
+      fullName,
+      collegeName,
+      collegeEmail,
+      phoneNumber,
+      password,
+      mockOTP // Remove in production - backend should handle OTP
+    }));
+
+    toast.success(`✅ Verification code sent to ${collegeEmail}`);
+
+    // For demo: log the OTP to console so tester can see it
+    // (In production, backend would email the code.)
+    // eslint-disable-next-line no-console
+    console.info("[DEMO] Email OTP:", mockOTP);
+
+    // Navigate to OTP verification page
+    navigate("/verify-otp");
+    
     setIsLoading(false);
   };
 
@@ -85,217 +175,234 @@ const Signup = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md space-y-8"
+          className="w-full max-w-md space-y-6"
         >
           <div className="text-center">
-            <Link to="/" className="inline-block mb-8">
+            <Link to="/" className="inline-block mb-6">
               <Logo size="lg" />
             </Link>
-            <h1 className="text-2xl font-display font-bold">Create your account</h1>
+            <h1 className="text-3xl font-display font-bold">Create your account</h1>
             <p className="text-muted-foreground mt-2">
-              Join the verified campus marketplace
+              Join CampusX - The verified student marketplace
             </p>
           </div>
 
-          {/* Progress Steps */}
-          <div className="flex items-center justify-center gap-2">
-            {["email", "verify"].map((s, i) => (
-              <div key={s} className="flex items-center gap-2">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
-                  step === s 
-                    ? "bg-secondary text-secondary-foreground" 
-                    : ["email", "verify"].indexOf(step) > i 
-                      ? "bg-success text-success-foreground" 
-                      : "bg-muted text-muted-foreground"
-                }`}>
-                  {["email", "verify"].indexOf(step) > i ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    i + 1
-                  )}
-                </div>
-                {i < 1 && <div className={`w-8 h-0.5 ${["email", "verify"].indexOf(step) > i ? "bg-success" : "bg-muted"}`} />}
+          {/* Main Signup Form */}
+          <form onSubmit={handleSignup} className="space-y-5">
+            {/* Full Name */}
+            <div className="space-y-2">
+              <Label htmlFor="fullName">Full Name *</Label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="fullName"
+                  type="text"
+                  placeholder="John Doe"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className={`pl-10 ${errors.fullName ? "border-red-500" : ""}`}
+                />
               </div>
-            ))}
-          </div>
+              {errors.fullName && (
+                <p className="text-sm text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" />
+                  {errors.fullName}
+                </p>
+              )}
+            </div>
 
-          <AnimatePresence mode="wait">
-            {step === "email" && (
-              <motion.div
-                key="email"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                className="space-y-6"
-              >
-                {/* Odisha College Email Only Notice */}
-                <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/10 border border-primary/20">
-                  <AlertCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <div className="text-sm">
-                    <p className="font-semibold text-primary">Odisha College Students Only</p>
-                    <p className="text-muted-foreground mt-1">
-                      Use your official college email from IIT, NIT, KIIT, SOA, Silicon, NIST, or any Odisha institute
-                    </p>
-                  </div>
-                </div>
+            {/* College Name */}
+            <div className="space-y-2">
+              <Label htmlFor="collegeName">College Name *</Label>
+              <Input
+                id="collegeName"
+                type="text"
+                placeholder="e.g., KIIT, NIT Rourkela, SOA"
+                value={collegeName}
+                onChange={(e) => setCollegeName(e.target.value)}
+                className={errors.collegeName ? "border-red-500" : ""}
+              />
+              {errors.collegeName && (
+                <p className="text-sm text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" />
+                  {errors.collegeName}
+                </p>
+              )}
+            </div>
 
-                <form onSubmit={handleEmailSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                      <Input
-                        id="name"
-                        type="text"
-                        placeholder="Your full name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                  </div>
+            {/* College Email */}
+            <div className="space-y-2">
+              <Label htmlFor="collegeEmail">College Email *</Label>
+              <Input
+                id="collegeEmail"
+                type="email"
+                placeholder="you@your-college.ac.in"
+                value={collegeEmail}
+                onChange={(e) => setCollegeEmail(e.target.value)}
+                className={errors.collegeEmail ? "border-red-500" : ""}
+              />
+              {errors.collegeEmail && (
+                <p className="text-sm text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" />
+                  {errors.collegeEmail}
+                </p>
+              )}
+            </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Odisha College Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                      <Input
-                        id="email"
-                        type="email"
-                        placeholder="yourname@kiit.ac.in"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      📧 Must be a valid Odisha college/university email
-                    </p>
-                  </div>
+            {/* Phone Number */}
+            <div className="space-y-2">
+              <Label htmlFor="phoneNumber">Phone Number *</Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="phoneNumber"
+                  type="tel"
+                  placeholder="10-digit mobile number"
+                  value={phoneNumber}
+                  onChange={(e) => {
+                    const numOnly = e.target.value.replace(/\D/g, "").slice(0, 10);
+                    setPhoneNumber(numOnly);
+                  }}
+                  className={`pl-10 ${errors.phoneNumber ? "border-red-500" : ""}`}
+                  maxLength="10"
+                />
+              </div>
+              {errors.phoneNumber && (
+                <p className="text-sm text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" />
+                  {errors.phoneNumber}
+                </p>
+              )}
+              {phoneNumber.length > 0 && phoneNumber.length < 10 && (
+                <p className="text-sm text-muted-foreground">
+                  {phoneNumber.length}/10 digits
+                </p>
+              )}
+            </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Create Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                      <Input
-                        id="password"
-                        type={showPassword ? "text" : "password"}
-                        placeholder="Min. 8 characters"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10 pr-10"
-                        minLength={8}
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      >
-                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                      </button>
-                    </div>
-                  </div>
+            {/* Create Password */}
+            <div className="space-y-2">
+              <Label htmlFor="password">Create Password *</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Minimum 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={`pl-10 pr-10 ${errors.password ? "border-red-500" : ""}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-sm text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" />
+                  {errors.password}
+                </p>
+              )}
+            </div>
 
-                  <Button type="submit" variant="hero" size="lg" className="w-full" disabled={isLoading}>
-                    {isLoading ? (
-                      <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        Send Verification Code
-                        <ArrowRight className="w-5 h-5" />
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </motion.div>
-            )}
+            {/* Confirm Password */}
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Re-enter Password *</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={`pl-10 pr-10 ${errors.confirmPassword ? "border-red-500" : ""}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="text-sm text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" />
+                  {errors.confirmPassword}
+                </p>
+              )}
+              {password && confirmPassword && password === confirmPassword && (
+                <p className="text-sm text-green-600 flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Passwords match
+                </p>
+              )}
+            </div>
 
-            {step === "verify" && (
-              <motion.form
-                key="verify"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                onSubmit={handleVerifySubmit}
-                className="space-y-6"
-              >
-                <div className="text-center space-y-2">
-                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                    <Mail className="w-8 h-8 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Check your email</h3>
-                  <p className="text-sm text-muted-foreground">
-                    We sent a verification code to<br />
-                    <span className="font-medium text-foreground">{email}</span>
-                  </p>
-                </div>
+            {/* Terms & Conditions */}
+            <div className="space-y-3 p-4 bg-muted/50 rounded-lg border border-border">
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="terms"
+                  checked={agreedToTerms}
+                  onCheckedChange={(checked) => {
+                    setAgreedToTerms(checked === true);
+                    if (errors.terms) {
+                      setErrors({ ...errors, terms: "" });
+                    }
+                  }}
+                  className="mt-1"
+                />
+                <label htmlFor="terms" className="text-sm cursor-pointer leading-relaxed flex-1">
+                  I agree to the <Link to="#" className="text-secondary hover:underline font-medium">Terms & Conditions</Link> and <Link to="#" className="text-secondary hover:underline font-medium">Privacy Policy</Link> *
+                </label>
+              </div>
+              {errors.terms && (
+                <p className="text-sm text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" />
+                  {errors.terms}
+                </p>
+              )}
+            </div>
 
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="otp">Verification Code</Label>
-                    <Input
-                      id="otp"
-                      type="text"
-                      placeholder="Enter 6-digit code"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      className="text-center text-2xl tracking-widest"
-                      maxLength={6}
-                      required
-                    />
-                  </div>
+            {/* Sign Up Button */}
+            <Button 
+              type="submit" 
+              variant="hero" 
+              size="lg" 
+              className="w-full"
+              disabled={isLoading || !agreedToTerms}
+            >
+              {isLoading ? (
+                <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+              ) : (
+                <>
+                  Proceed to Verification
+                  <ArrowRight className="w-5 h-5" />
+                </>
+              )}
+            </Button>
+          </form>
 
-                  <Button type="submit" variant="hero" size="lg" className="w-full" disabled={isLoading}>
-                    {isLoading ? (
-                      <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        Verify & Create Account
-                        <CheckCircle2 className="w-5 h-5" />
-                      </>
-                    )}
-                  </Button>
-
-                  <div className="text-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        toast.success("New code sent!");
-                      }}
-                      className="text-sm text-secondary hover:underline"
-                    >
-                      Didn't receive code? Resend
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setStep("email")}
-                    className="text-sm text-muted-foreground hover:text-foreground w-full"
-                  >
-                    ← Change email address
-                  </button>
-                </div>
-              </motion.form>
-            )}
-          </AnimatePresence>
-
+          {/* Sign In Link */}
           <div className="text-center">
             <p className="text-muted-foreground">
               Already have an account?{" "}
               <Link to="/login" className="text-secondary font-medium hover:underline">
-                Sign in
+                Sign in here
               </Link>
             </p>
           </div>
 
           {/* Trust Badge */}
-          <div className="flex items-center justify-center gap-2 pt-4">
-            <Shield className="w-4 h-4 text-success" />
-            <span className="text-sm text-muted-foreground">College-verified accounts only</span>
+          <div className="flex items-center justify-center gap-2 pt-2 border-t">
+            <Shield className="w-4 h-4 text-green-600" />
+            <span className="text-xs text-muted-foreground">Secure & verified signup</span>
           </div>
         </motion.div>
       </div>
@@ -311,19 +418,19 @@ const Signup = () => {
         >
           <div className="text-6xl mb-6">🎓</div>
           <h2 className="text-3xl font-display font-bold mb-4">
-            Exclusive for Odisha Students
+            India's #1 Student Marketplace
           </h2>
           <p className="text-primary-foreground/80 text-lg mb-8">
-            Only verified college students from Odisha can join CampusX. 
-            One email, one account - ensuring 100% authenticity.
+            Connect with verified college students. Buy, sell, and exchange with confidence. 
+            100% student-to-student trusted platform.
           </p>
           
           <div className="grid grid-cols-2 gap-4">
             {[
-              { icon: "🔒", label: "Secure Escrow" },
-              { icon: "✅", label: "Verified Only" },
-              { icon: "🚫", label: "Zero Fraud" },
-              { icon: "🎯", label: "Campus Focus" },
+              { icon: "🔒", label: "Verified Students" },
+              { icon: "✅", label: "Secure Payment" },
+              { icon: "🚫", label: "No Fake Ads" },
+              { icon: "⚡", label: "Instant Chat" },
             ].map((item) => (
               <div key={item.label} className="p-4 rounded-xl bg-primary-foreground/10 backdrop-blur">
                 <div className="text-3xl mb-2">{item.icon}</div>
