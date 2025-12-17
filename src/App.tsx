@@ -12,6 +12,12 @@ import Product from "./pages/Product";
 import Chat from "./pages/Chat";
 import Sell from "./pages/Sell";
 import AdminDashboard from "./pages/AdminDashboard";
+import Profile from "./pages/Profile";
+import EditProfile from "./pages/EditProfile";
+import MyListings from "./pages/MyListings";
+import Favorites from "./pages/Favorites";
+import Settings from "./pages/Settings";
+import Help from "./pages/Help";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +37,12 @@ const App = () => (
           <Route path="/product/:id" element={<Product />} />
           <Route path="/chat/:id" element={<Chat />} />
           <Route path="/sell" element={<Sell />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/edit-profile" element={<EditProfile />} />
+          <Route path="/my-listings" element={<MyListings />} />
+          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/help" element={<Help />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
