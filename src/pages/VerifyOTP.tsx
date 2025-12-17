@@ -269,7 +269,7 @@ const VerifyOTP = () => {
                 className={`text-center text-4xl tracking-[0.5rem] font-mono font-bold ${
                   isOtpExpired ? "bg-muted" : ""
                 }`}
-                maxLength="6"
+                maxLength={6}
               />
             </div>
           </div>

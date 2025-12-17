@@ -69,7 +69,7 @@ const Product = () => {
     rating: product.rating,
     reviews: product.reviews,
     transactions: 8,
-    memberSince: "Aug 2022",
+    memberSince: "Aug 2025",
     responseTime: "< 1 hour",
     verified: product.verified,
   };
@@ -166,7 +166,11 @@ const Product = () => {
           >
             {/* Main Image */}
             <div className="aspect-square rounded-2xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center relative overflow-hidden">
-              <span className="text-9xl">{product.image}</span>
+              {typeof product.image === 'string' && product.image.startsWith('data:image') ? (
+                <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-9xl">{product.image}</span>
+              )}
               
               {/* Badges */}
               <div className="absolute top-4 left-4 flex flex-col gap-2">

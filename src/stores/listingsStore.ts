@@ -18,6 +18,7 @@ export type Listing = {
   wishlist: boolean;
   category: string;
   description: string;
+  status?: 'active' | 'sold' | 'removed' | 'pending';
   createdAt: Date;
 };
 

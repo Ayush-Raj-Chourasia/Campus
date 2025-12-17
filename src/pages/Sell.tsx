@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { ImageCropper } from "@/components/ImageCropper";
 import { 
   ArrowLeft,
   Camera,
@@ -53,6 +54,8 @@ const Sell = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [aiSuggestedPrice, setAiSuggestedPrice] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showCropper, setShowCropper] = useState(false);
+  const [imageForCrop, setImageForCrop] = useState<string | null>(null);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -91,8 +94,9 @@ const Sell = () => {
       const reader = new FileReader();
       reader.onload = (event) => {
         const base64 = event.target?.result as string;
-        setUploadedImages((prev) => [...prev, base64]);
-        toast.success("Image uploaded successfully!");
+        // Open cropper instead of adding directly
+        setImageForCrop(base64);
+        setShowCropper(true);
       };
       reader.onerror = () => {
         toast.error("Failed to read file");
@@ -104,6 +108,13 @@ const Sell = () => {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+  };
+
+  const handleCropComplete = (croppedImage: string) => {
+    setUploadedImages((prev) => [...prev, croppedImage]);
+    setShowCropper(false);
+    setImageForCrop(null);
+    toast.success("Image cropped successfully!");
   };
 
   const removeImage = (index: number) => {
@@ -392,6 +403,17 @@ const Sell = () => {
           </Button>
         </motion.div>
       </main>
+
+      {/* Image Cropper Modal */}
+      <ImageCropper
+        isOpen={showCropper}
+        imageSrc={imageForCrop || ""}
+        onCrop={handleCropComplete}
+        onClose={() => {
+          setShowCropper(false);
+          setImageForCrop(null);
+        }}
+      />
     </div>
   );
 };

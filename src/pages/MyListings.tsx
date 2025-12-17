@@ -26,10 +26,16 @@ const MyListings = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {myListings.map(l => (
             <div key={l.id} className="bg-card p-4 rounded-xl border border-border">
-              <div className="aspect-video bg-muted flex items-center justify-center text-4xl">{l.image}</div>
+              <div className="aspect-video bg-muted flex items-center justify-center text-4xl overflow-hidden">
+                {typeof l.image === 'string' && l.image.startsWith('data:image') ? (
+                  <img src={l.image} alt={l.title} className="w-full h-full object-cover" />
+                ) : (
+                  <span>{l.image}</span>
+                )}
+              </div>
               <h3 className="font-semibold mt-3">{l.title}</h3>
               <p className="text-muted-foreground">₹{l.price}</p>
-              <p className="text-xs mt-2">Status: {l.sold ? 'Sold' : 'Active'}</p>
+              <p className="text-xs mt-2">Status: {l.status && l.status === 'sold' ? 'Sold' : 'Active'}</p>
               <div className="mt-3 flex gap-2">
                 <Link to={`/product/${l.id}`}><Button>View</Button></Link>
               </div>

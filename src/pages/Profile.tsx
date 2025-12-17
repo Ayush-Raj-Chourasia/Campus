@@ -2,10 +2,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/icons/Logo";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { Shield } from "lucide-react";
+import { Shield, Moon, Sun } from "lucide-react";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
+  const { t } = useTranslation();
   const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
@@ -36,11 +40,39 @@ const Profile = () => {
           <div className="mt-6 space-y-3">
             <p><strong>Phone:</strong> {user.phoneNumber || "-"}</p>
             <p><strong>College:</strong> {user.collegeEmail?.split("@")[1] || "-"}</p>
+            {user.branch && <p><strong>Branch:</strong> {user.branch}</p>}
+            {user.year && <p><strong>Year:</strong> {user.year}</p>}
           </div>
 
           <div className="mt-6 flex gap-2">
             <Button onClick={() => navigate('/edit-profile')}>Edit Profile</Button>
             <Button variant="outline" onClick={() => { sessionStorage.removeItem('currentUser'); navigate('/login'); }}>Sign out</Button>
+          </div>
+
+          {/* Dark Mode Quick Toggle */}
+          <div className="mt-6 p-3 bg-muted/50 rounded-lg border border-border flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {theme === 'dark' ? (
+                <Moon className="w-4 h-4 text-primary" />
+              ) : (
+                <Sun className="w-4 h-4 text-primary" />
+              )}
+              <span className="text-sm font-medium">{t('darkMode')}</span>
+            </div>
+            <button
+              onClick={toggleTheme}
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                theme === 'dark'
+                  ? "bg-primary"
+                  : "bg-muted-foreground/30"
+              }`}
+            >
+              <span
+                className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                  theme === 'dark' ? "translate-x-5" : "translate-x-1"
+                }`}
+              />
+            </button>
           </div>
 
           <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">

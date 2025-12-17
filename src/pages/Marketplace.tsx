@@ -526,8 +526,12 @@ const Marketplace = () => {
                 className="group bg-card rounded-2xl border border-border overflow-hidden hover:shadow-lg transition-all duration-300"
               >
                 {/* Image */}
-                <div className="relative aspect-square bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center">
-                  <span className="text-7xl">{listing.image}</span>
+                <div className="relative aspect-square bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center overflow-hidden">
+                  {typeof listing.image === 'string' && listing.image.startsWith('data:image') ? (
+                    <img src={listing.image} alt={listing.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-7xl">{listing.image}</span>
+                  )}
                   
                   {/* Wishlist Button */}
                   <button 
