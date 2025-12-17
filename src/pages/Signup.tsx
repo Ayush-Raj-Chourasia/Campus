@@ -139,33 +139,55 @@ const Signup = () => {
 
     setIsLoading(true);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+      // Call real backend API to create account and send OTP
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: fullName,
+          email: collegeEmail,
+          password: password,
+          college: collegeName,
+        }),
+      });
 
-    // Mock OTP generation (in real app, backend would send this)
-    const mockOTP = Math.floor(100000 + Math.random() * 900000).toString();
-    
-    // Store signup data in sessionStorage for OTP page
-    sessionStorage.setItem("signupData", JSON.stringify({
-      fullName,
-      collegeName,
-      collegeEmail,
-      phoneNumber,
-      password,
-      mockOTP // Remove in production - backend should handle OTP
-    }));
+      const data = await response.json();
 
-    toast.success(`✅ Verification code sent to ${collegeEmail}`);
+      if (!response.ok) {
+        throw new Error(data.message || 'Registration failed');
+      }
 
-    // For demo: log the OTP to console so tester can see it
-    // (In production, backend would email the code.)
-    // eslint-disable-next-line no-console
-    console.info("[DEMO] Email OTP:", mockOTP);
+      // Store email in sessionStorage for OTP verification page
+      sessionStorage.setItem("signupData", JSON.stringify({
+        email: collegeEmail,
+        name: fullName,
+        college: collegeName,
+        // For development: backend returns OTP in response (remove in production)
+        otp: data.data?.otp
+      }));
 
-    // Navigate to OTP verification page
-    navigate("/verify-otp");
-    
-    setIsLoading(false);
+      toast.success(`✅ Verification code sent to ${collegeEmail}`);
+
+      // For demo: log the OTP to console (backend returns it in dev mode)
+      if (data.data?.otp) {
+        // eslint-disable-next-line no-console
+        console.info("[DEMO] Email OTP:", data.data.otp);
+      }
+
+      // Navigate to OTP verification page
+      navigate("/verify-otp");
+      
+    } catch (error: any) {
+      toast.error(error.message || 'Registration failed. Please try again.');
+      console.error('Signup error:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -264,7 +286,7 @@ const Signup = () => {
                     setPhoneNumber(numOnly);
                   }}
                   className={`pl-10 ${errors.phoneNumber ? "border-red-500" : ""}`}
-                  maxLength="10"
+                  maxLength={10}
                 />
               </div>
               {errors.phoneNumber && (
