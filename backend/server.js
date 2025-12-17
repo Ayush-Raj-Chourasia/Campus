@@ -4,6 +4,7 @@ const dotenv = require('dotenv');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const connectDB = require('./config/db');
+const deploymentMarker = require('./deployment-marker');
 
 // Load environment variables
 dotenv.config();
@@ -16,8 +17,9 @@ connectDB();
 
 // Log server initialization
 console.log('==========================================');
-console.log(`🚀 CampusX Server v1.2.1 Starting...`);
-console.log(`📅 ${new Date().toISOString()}`);
+console.log(`🚀 CampusX Server v${deploymentMarker.version} Starting...`);
+console.log(`📅 Deployed: ${deploymentMarker.deployedAt}`);
+console.log(`🕐 Started: ${new Date().toISOString()}`);
 console.log('==========================================');
 
 // Middleware
@@ -58,7 +60,8 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
     database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
     environment: process.env.NODE_ENV || 'development',
-    version: '1.2.0' // Added version to verify deployment
+    version: deploymentMarker.version,
+    deployed: deploymentMarker.deployedAt
   });
 });
 
