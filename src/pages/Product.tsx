@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/icons/Logo";
@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { useListingsStore, type EscrowState } from "@/stores/listingsStore";
 import { UPIPaymentModal } from "@/components/payment/UPIPaymentModal";
+import { formatMemberSince, formatResponseTime, formatNumber } from "@/lib/metricsFormatter";
 
 const escrowSteps: { state: EscrowState; label: string; description: string }[] = [
   { state: "INITIATED", label: "Payment Initiated", description: "Processing your payment..." },
@@ -36,6 +37,7 @@ const Product = () => {
   const listing = useListingsStore((state) => state.getListingById(productId));
   const escrowStates = useListingsStore((state) => state.escrowStates);
   const setEscrowState = useListingsStore((state) => state.setEscrowState);
+  const incrementViews = useListingsStore((state) => state.incrementViews);
   
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -43,6 +45,13 @@ const Product = () => {
   const [showUPIPayment, setShowUPIPayment] = useState(false);
 
   const currentEscrowState = escrowStates[productId] || "NONE";
+
+  // Increment views when product page loads
+  useEffect(() => {
+    if (listing) {
+      incrementViews(productId);
+    }
+  }, [productId, listing, incrementViews]);
 
   // Fallback product data if not found in store
   const product = listing || {
@@ -63,14 +72,14 @@ const Product = () => {
   const sellerInfo = {
     name: product.seller,
     avatar: product.seller.charAt(0),
-    college: "IIT Delhi",
-    year: "4th Year",
+    college: product.college || "IIT Delhi",
+    year: product.year || "4th Year",
     department: "Computer Science",
     rating: product.rating,
     reviews: product.reviews,
-    transactions: 8,
-    memberSince: "Aug 2022",
-    responseTime: "< 1 hour",
+    transactions: product.transactions || 0,
+    memberSince: product.memberSince ? formatMemberSince(product.memberSince) : "Aug 2024",
+    responseTime: product.responseTime ? formatResponseTime(product.responseTime) : "< 1 hour",
     verified: product.verified,
   };
 
@@ -166,7 +175,11 @@ const Product = () => {
           >
             {/* Main Image */}
             <div className="aspect-square rounded-2xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center relative overflow-hidden">
-              <span className="text-9xl">{product.image}</span>
+              {typeof product.image === 'string' && product.image.startsWith('data:image') ? (
+                <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-9xl">{product.image}</span>
+              )}
               
               {/* Badges */}
               <div className="absolute top-4 left-4 flex flex-col gap-2">

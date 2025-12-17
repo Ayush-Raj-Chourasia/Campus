@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { ImageCropper } from "@/components/ImageCropper";
 import { 
   ArrowLeft,
   Camera,
@@ -53,6 +54,8 @@ const Sell = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [aiSuggestedPrice, setAiSuggestedPrice] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showCropper, setShowCropper] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -75,35 +78,39 @@ const Sell = () => {
 
     setUploadError(null);
 
-    Array.from(files).forEach((file) => {
-      if (file.size > MAX_FILE_SIZE) {
-        setUploadError(`File "${file.name}" exceeds 1MB limit`);
-        toast.error(`File "${file.name}" exceeds 1MB limit`);
-        return;
-      }
+    const file = files[0];
+    if (file.size > MAX_FILE_SIZE) {
+      setUploadError(`File "${file.name}" exceeds 1MB limit`);
+      toast.error(`File "${file.name}" exceeds 1MB limit`);
+      return;
+    }
 
-      if (!file.type.startsWith("image/")) {
-        setUploadError("Only image files are allowed");
-        toast.error("Only image files are allowed");
-        return;
-      }
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Only image files are allowed");
+      toast.error("Only image files are allowed");
+      return;
+    }
 
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64 = event.target?.result as string;
-        setUploadedImages((prev) => [...prev, base64]);
-        toast.success("Image uploaded successfully!");
-      };
-      reader.onerror = () => {
-        toast.error("Failed to read file");
-      };
-      reader.readAsDataURL(file);
-    });
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      setImageToCrop(base64);
+      setShowCropper(true);
+    };
+    reader.onerror = () => {
+      toast.error("Failed to read file");
+    };
+    reader.readAsDataURL(file);
 
     // Reset input
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+  };
+
+  const handleCropComplete = (croppedImage: string) => {
+    setUploadedImages((prev) => [...prev, croppedImage]);
+    toast.success("Image cropped and uploaded successfully!");
   };
 
   const removeImage = (index: number) => {
@@ -392,6 +399,17 @@ const Sell = () => {
           </Button>
         </motion.div>
       </main>
+
+      {/* Image Cropper Modal */}
+      <ImageCropper
+        isOpen={showCropper}
+        onClose={() => {
+          setShowCropper(false);
+          setImageToCrop(null);
+        }}
+        onSave={handleCropComplete}
+        imageSrc={imageToCrop || ""}
+      />
     </div>
   );
 };

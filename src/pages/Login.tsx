@@ -76,15 +76,9 @@ const Login = () => {
             </p>
           </div>
 
-          {/* Odisha College Email Only Notice */}
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/10 border border-primary/20">
-            <AlertCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-            <div className="text-sm">
-              <p className="font-semibold text-primary">Odisha College Students Only</p>
-              <p className="text-muted-foreground mt-1">
-                Sign in using your official college email from any Odisha institute (IIT, NIT, KIIT, SOA, etc.)
-              </p>
-            </div>
+          {/* College Email Notice */}
+          <div className="p-3 bg-muted/50 rounded-lg border border-border text-sm text-muted-foreground text-center">
+            Sign in using your official college email from any recognized institute.
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -106,16 +100,7 @@ const Login = () => {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <button 
-                    type="button"
-                    onClick={() => toast.info("Password reset link sent to your email!")}
-                    className="text-sm text-secondary hover:underline"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
+                <Label htmlFor="password">Password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                   <Input
@@ -135,6 +120,15 @@ const Login = () => {
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
+              </div>
+              <div className="flex justify-end">
+                <button 
+                  type="button"
+                  onClick={() => toast.info("Password reset link sent to your email!")}
+                  className="text-sm text-secondary hover:underline"
+                >
+                  Forgot password?
+                </button>
               </div>
             </div>
 
@@ -181,8 +175,8 @@ const Login = () => {
             Trade Safely with Your Campus Community
           </h2>
           <p className="text-primary-foreground/80 text-lg">
-            Join thousands of verified students buying and selling on CampusX. 
-            Zero fraud, 100% trust.
+            Join thousands of verified students buying and selling on CampusX.
+            Zero fraud. 100% student-to-student trust.
           </p>
           
           <div className="mt-8 grid grid-cols-3 gap-4">

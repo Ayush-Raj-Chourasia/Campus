@@ -5,7 +5,6 @@ import {
   Linkedin, 
   Mail,
   Shield,
-  Heart
 } from "lucide-react";
 
 const footerLinks = {
@@ -105,12 +104,15 @@ export const Footer = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-border">
+        <div className="text-center space-y-2 pt-8 border-t border-border">
           <p className="text-sm text-muted-foreground">
-            © 2024 CampusX. All rights reserved.
+            © 2025 CampusX. All rights reserved.
           </p>
-          <p className="flex items-center gap-1 text-sm text-muted-foreground">
-            Made with <Heart className="w-4 h-4 text-destructive fill-destructive" /> for Indian Students
+          <p className="text-sm text-muted-foreground">
+            Made with care by Idotics
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Developed by Idotics
           </p>
         </div>
       </div>
