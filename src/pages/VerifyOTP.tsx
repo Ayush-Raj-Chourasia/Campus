@@ -29,11 +29,11 @@ const VerifyOTP = () => {
   const [timeRemaining, setTimeRemaining] = useState(120); // 2 minutes = 120 seconds
   const [isOtpExpired, setIsOtpExpired] = useState(false);
   const [resendCount, setResendCount] = useState(0);
-  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendEnableRemaining, setResendEnableRemaining] = useState(60);
   const [attemptsRemaining, setAttemptsRemaining] = useState(5);
 
   const MAX_RESEND_ATTEMPTS = 2;
-  const RESEND_COOLDOWN_SECONDS = 60;
+  const RESEND_ENABLE_SECONDS = 60;
 
   // Initialize from sessionStorage
   useEffect(() => {
@@ -44,8 +44,8 @@ const VerifyOTP = () => {
       return;
     }
     setSignupData(JSON.parse(data));
-    // Start initial resend cooldown so user can't spam immediately
-    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    // Start initial resend enable timer so resend is disabled for first minute
+    setResendEnableRemaining(RESEND_ENABLE_SECONDS);
   }, [navigate]);
 
   // Main OTP Timer (2 minutes)
@@ -72,12 +72,12 @@ const VerifyOTP = () => {
     return () => clearInterval(timer);
   }, [isOtpExpired, resendCount]);
 
-  // Resend Cooldown Timer (1 minute)
+  // Resend enable timer (1 minute) - controls when Resend becomes clickable
   useEffect(() => {
-    if (resendCooldown <= 0) return;
+    if (resendEnableRemaining <= 0) return;
 
     const timer = setInterval(() => {
-      setResendCooldown((prev) => {
+      setResendEnableRemaining((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
           return 0;
@@ -87,7 +87,7 @@ const VerifyOTP = () => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [resendCooldown]);
+  }, [resendEnableRemaining]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -164,8 +164,8 @@ const VerifyOTP = () => {
       return;
     }
 
-    if (resendCooldown > 0) {
-      toast.error(`Please wait ${resendCooldown}s before requesting a new code`);
+    if (resendEnableRemaining > 0) {
+      toast.error(`Please wait ${resendEnableRemaining}s before requesting a new code`);
       return;
     }
 
@@ -179,7 +179,7 @@ const VerifyOTP = () => {
     setIsOtpExpired(false);
     setOtp("");
     setResendCount((prev) => prev + 1);
-    setResendCooldown(RESEND_COOLDOWN_SECONDS); // Start 1-minute cooldown
+    setResendEnableRemaining(RESEND_ENABLE_SECONDS); // Start 1-minute cooldown until resend allowed again
     setError("");
     setAttemptsRemaining(5); // Reset attempts
     // generate a new OTP and store
@@ -331,9 +331,9 @@ const VerifyOTP = () => {
               Didn't receive code?{' '}
               <button
                 onClick={handleResendOtp}
-                disabled={resendCooldown > 0 || isLoading || resendCount >= MAX_RESEND_ATTEMPTS || isLocked}
+                disabled={resendEnableRemaining > 0 || isLoading || resendCount >= MAX_RESEND_ATTEMPTS || isLocked}
                 className={
-                  `inline font-medium ml-1 ${resendCooldown > 0 || resendCount >= MAX_RESEND_ATTEMPTS || isLocked ? 'text-green-300 pointer-events-none cursor-not-allowed' : 'text-green-600 hover:underline cursor-pointer'}`
+                  `inline font-medium ml-1 ${resendEnableRemaining > 0 || resendCount >= MAX_RESEND_ATTEMPTS || isLocked ? 'text-green-300 pointer-events-none cursor-not-allowed' : 'text-green-600 hover:underline cursor-pointer'}`
                 }
               >
                 Resend
