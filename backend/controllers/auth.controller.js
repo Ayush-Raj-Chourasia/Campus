@@ -113,13 +113,16 @@ const register = async (req, res) => {
       'panchayatcollege.in', 'sgckanikapada.org', 'pnautonomouscollege.in'
     ];
     
-    const emailDomain = email.split('@')[1];
-    const isValidCollege = validDomains.some(domain => emailDomain?.includes(domain));
+    const emailDomain = email.split('@')[1]?.toLowerCase();
+    const isValidCollege = validDomains.some(domain => emailDomain?.includes(domain.toLowerCase()));
+    
+    // Log for debugging (remove in production)
+    console.log('Email domain check:', { emailDomain, isValidCollege });
     
     if (!isValidCollege) {
       return res.status(400).json({ 
         success: false, 
-        message: 'Please use a valid college email address' 
+        message: 'Please use a valid college email address from supported institutions (IITs, NITs, IIITs, IIMs, etc.)' 
       });
     }
 
