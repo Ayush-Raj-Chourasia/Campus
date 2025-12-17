@@ -61,10 +61,4 @@ jobs:
           app-name: 'campusx-rg'
           slot-name: 'Production'
           package: .
-
-      - name: 'Restart Azure App Service'
-        run: |
-          echo "Restarting App Service to load new code..."
-          az webapp restart --name campusx-rg --resource-group campusx-rg
-          echo "✅ App Service restarted successfully"
           
