@@ -286,7 +286,7 @@ const Signup = () => {
                     setPhoneNumber(numOnly);
                   }}
                   className={`pl-10 ${errors.phoneNumber ? "border-red-500" : ""}`}
-                  maxLength="10"
+                  maxLength={10}
                 />
               </div>
               {errors.phoneNumber && (

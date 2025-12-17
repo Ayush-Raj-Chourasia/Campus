@@ -241,14 +241,6 @@ const VerifyOTP = () => {
     }
   };
 
-    // demo log
-    // eslint-disable-next-line no-console
-    console.info("[DEMO] Resent Email OTP:", newOtp);
-
-    toast.success(`✅ New verification code sent to ${data.collegeEmail}`);
-    setIsLoading(false);
-  };
-
   const handleBackToSignup = () => {
     // Keep signupData in sessionStorage so fields can be preserved
     navigate("/signup");
@@ -299,7 +291,7 @@ const VerifyOTP = () => {
                 className={`text-center text-4xl tracking-[0.5rem] font-mono font-bold ${
                   isOtpExpired ? "bg-muted" : ""
                 }`}
-                maxLength="6"
+                maxLength={6}
               />
             </div>
           </div>
