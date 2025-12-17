@@ -38,7 +38,7 @@ const register = async (req, res) => {
       });
     }
 
-    // Create user
+    // Create user (unverified - will verify with OTP)
     const user = await User.create({
       name,
       email: email.toLowerCase(),
@@ -48,22 +48,23 @@ const register = async (req, res) => {
       trustScore: 50 // Default trust score
     });
 
-    // Generate JWT token
-    const token = user.generateToken();
+    // Generate OTP for email verification
+    const otp = user.generateOTP();
+    await user.save();
+
+    // TODO: Send OTP via email (SendGrid/Nodemailer integration)
+    // For prototype, log to console
+    console.log(`[OTP] ${email}: ${otp}`);
 
     res.status(201).json({
       success: true,
-      message: 'User registered successfully',
+      message: 'Account created! Please check your email for verification code.',
       data: {
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          college: user.college,
-          verified: user.verified,
-          trustScore: user.trustScore
-        },
-        token
+        email: user.email,
+        name: user.name,
+        // In production, never send OTP in response - only via email
+        // For prototype demo, include it so frontend can test
+        otp: process.env.NODE_ENV === 'production' ? undefined : otp
       }
     });
 
@@ -209,7 +210,7 @@ const updateProfile = async (req, res) => {
   }
 };
 
-// @desc    Generate OTP for email verification
+// @desc    Generate OTP for email verification (or resend)
 // @route   POST /api/auth/send-otp
 // @access  Public
 const sendOTP = async (req, res) => {
@@ -220,24 +221,32 @@ const sendOTP = async (req, res) => {
     if (!user) {
       return res.status(404).json({ 
         success: false, 
-        message: 'User not found' 
+        message: 'User not found. Please sign up first.' 
       });
     }
 
-    // Generate OTP (method defined in User model)
+    // Check if already verified
+    if (user.verified) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email already verified. Please login.'
+      });
+    }
+
+    // Generate new OTP (method defined in User model)
     const otp = user.generateOTP();
     await user.save();
 
     // TODO: Send OTP via email (SendGrid/Nodemailer integration)
     // For prototype, just return success
-    console.log(`OTP for ${email}: ${otp}`);
+    console.log(`[OTP Resend] ${email}: ${otp}`);
 
     res.status(200).json({
       success: true,
       message: 'OTP sent successfully to your email',
       // In production, never send OTP in response - only via email
       // For prototype demo, we can return it
-      otp: process.env.NODE_ENV === 'development' ? otp : undefined
+      otp: process.env.NODE_ENV === 'production' ? undefined : otp
     });
 
   } catch (error) {
@@ -287,10 +296,23 @@ const verifyOTP = async (req, res) => {
     user.otpExpiry = undefined;
     await user.save();
 
+    // Generate JWT token after successful verification
+    const token = user.generateToken();
+
     res.status(200).json({
       success: true,
-      message: 'Email verified successfully',
-      data: { verified: true }
+      message: 'Email verified successfully! Welcome to CampusX.',
+      data: {
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          college: user.college,
+          verified: user.verified,
+          trustScore: user.trustScore
+        },
+        token
+      }
     });
 
   } catch (error) {
