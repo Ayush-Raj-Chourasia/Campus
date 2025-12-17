@@ -136,6 +136,29 @@ const VerifyOTP = () => {
     if (otp === signupData?.mockOTP || otp === "123456") {
       toast.success("✅ Account verified and created!");
 
+      // Create current user from signupData and persist for demo login
+      const user = {
+        fullName: signupData.fullName,
+        collegeEmail: signupData.collegeEmail,
+        phoneNumber: signupData.phoneNumber,
+        password: signupData.password,
+      };
+
+      // Save current user in sessionStorage
+      sessionStorage.setItem("currentUser", JSON.stringify(user));
+
+      // Also keep a demo users list in localStorage so Login can validate
+      try {
+        const users = JSON.parse(localStorage.getItem("users") || "[]");
+        const exists = users.some((u: any) => u.collegeEmail === user.collegeEmail);
+        if (!exists) {
+          users.push(user);
+          localStorage.setItem("users", JSON.stringify(users));
+        }
+      } catch (e) {
+        localStorage.setItem("users", JSON.stringify([user]));
+      }
+
       // Clear signup data and navigate to marketplace (account created)
       sessionStorage.removeItem("signupData");
       // clear timers

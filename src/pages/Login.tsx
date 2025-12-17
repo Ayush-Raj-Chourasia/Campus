@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mail, Lock, ArrowRight, Shield, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { isValidOdishaCollegeEmail, getCollegeNameFromEmail } from "@/lib/collegeValidation";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -18,21 +17,27 @@ const Login = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validate Odisha college email
-    if (!isValidOdishaCollegeEmail(email)) {
-      toast.error("❌ Please use a valid Odisha college/university email address");
-      return;
-    }
-    
     setIsLoading(true);
-    
-    // Demo login simulation
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    const collegeName = getCollegeNameFromEmail(email);
-    toast.success(`Welcome back to CampusX, ${collegeName} student!`);
-    navigate("/marketplace");
+
+    // Demo login: validate against stored users created at signup
+    await new Promise(resolve => setTimeout(resolve, 800));
+    try {
+      const users = JSON.parse(localStorage.getItem('users') || '[]');
+      const found = users.find((u: any) => u.collegeEmail === email && u.password === password);
+      if (!found) {
+        toast.error('Invalid email or password');
+        setIsLoading(false);
+        return;
+      }
+
+      // set session user
+      sessionStorage.setItem('currentUser', JSON.stringify(found));
+      toast.success(`Welcome back, ${found.fullName || found.collegeEmail}`);
+      navigate('/marketplace');
+    } catch (e) {
+      toast.error('Login failed');
+    }
+
     setIsLoading(false);
   };
 

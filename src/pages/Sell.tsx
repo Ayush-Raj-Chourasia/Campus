@@ -136,6 +136,8 @@ const Sell = () => {
     
     const categoryObj = categories.find(c => c.id === formData.category);
     
+    const currentUser = typeof window !== 'undefined' && sessionStorage.getItem('currentUser') ? JSON.parse(sessionStorage.getItem('currentUser')!) : null;
+
     addListing({
       title: formData.title,
       description: formData.description,
@@ -144,8 +146,8 @@ const Sell = () => {
       condition: formData.condition,
       category: formData.category,
       image: uploadedImages.length > 0 ? uploadedImages[0] : (categoryObj?.emoji || "📦"),
-      seller: "You",
-      sellerId: 999,
+      seller: currentUser ? currentUser.fullName : 'You',
+      sellerId: currentUser ? (currentUser.id || 999) : 999,
       college: "IIT Delhi",
       year: "Student",
       rating: 5.0,
@@ -157,6 +159,18 @@ const Sell = () => {
     
     setIsSubmitting(false);
     toast.success("Item listed successfully!");
+    try {
+      const note = {
+        id: Date.now(),
+        title: "New item posted in Marketplace",
+        message: formData.title,
+        time: "just now",
+        unread: true,
+      };
+      const stored = JSON.parse(sessionStorage.getItem('notifications') || '[]');
+      stored.unshift(note);
+      sessionStorage.setItem('notifications', JSON.stringify(stored));
+    } catch (e) {}
     navigate("/marketplace");
   };
 

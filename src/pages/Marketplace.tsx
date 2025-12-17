@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/icons/Logo";
@@ -74,25 +74,59 @@ const Marketplace = () => {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [wishlistedItems, setWishlistedItems] = useState<number[]>([2, 6]);
+  // Persist favorites per user session
+  const currentUser = typeof window !== 'undefined' && sessionStorage.getItem('currentUser')
+    ? JSON.parse(sessionStorage.getItem('currentUser')!)
+    : null;
+
+  // initialize wishlisted from session
+  useEffect(() => {
+    try {
+      const key = currentUser ? `favorites_${currentUser.collegeEmail}` : 'favorites_guest';
+      const stored = sessionStorage.getItem(key);
+      if (stored) setWishlistedItems(JSON.parse(stored));
+    } catch (e) {
+      // ignore
+    }
+  }, [currentUser]);
   const [sortBy, setSortBy] = useState<SortOption>("relevance");
   const [priceRange, setPriceRange] = useState([0, 100000]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notificationsList, setNotificationsList] = useState(notifications);
+  const [notificationsList, setNotificationsList] = useState<any[]>(() => {
+    try {
+      const stored = sessionStorage.getItem('notifications');
+      return stored ? JSON.parse(stored) : notifications;
+    } catch (e) {
+      return notifications;
+    }
+  });
 
   const toggleWishlist = (id: number) => {
-    setWishlistedItems(prev => 
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-    );
-    toast.success(wishlistedItems.includes(id) ? "Removed from wishlist" : "Added to wishlist");
+    setWishlistedItems(prev => {
+      const next = prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id];
+      try {
+        const key = currentUser ? `favorites_${currentUser.collegeEmail}` : 'favorites_guest';
+        sessionStorage.setItem(key, JSON.stringify(next));
+      } catch (e) {}
+      toast.success(prev.includes(id) ? "Removed from wishlist" : "Added to wishlist");
+      return next;
+    });
   };
 
   const markAllRead = () => {
-    setNotificationsList(prev => prev.map(n => ({ ...n, unread: false })));
+    const updated = notificationsList.map(n => ({ ...n, unread: false }));
+    setNotificationsList(updated);
+    try { sessionStorage.setItem('notifications', JSON.stringify(updated)); } catch (e) {}
     toast.success("All notifications marked as read");
   };
 
   const unreadCount = notificationsList.filter(n => n.unread).length;
+
+  // Persist notifications when list changes
+  useEffect(() => {
+    try { sessionStorage.setItem('notifications', JSON.stringify(notificationsList)); } catch (e) {}
+  }, [notificationsList]);
 
   // Filter and sort listings
   const filteredListings = useMemo(() => {
@@ -189,12 +223,19 @@ const Marketplace = () => {
             {/* Actions */}
             <div className="flex items-center gap-3">
               {/* Notifications */}
-              <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+              <Dialog open={notificationsOpen} onOpenChange={(open) => {
+                setNotificationsOpen(open);
+                if (open) {
+                  // mark all as read when opened
+                  const updated = notificationsList.map(n => ({ ...n, unread: false }));
+                  setNotificationsList(updated);
+                  try { sessionStorage.setItem('notifications', JSON.stringify(updated)); } catch (e) {}
+                }
+              }}>
                 <Button 
                   variant="ghost" 
                   size="icon" 
                   className="relative"
-                  onClick={() => setNotificationsOpen(true)}
                 >
                   <Bell className="w-5 h-5" />
                   {unreadCount > 0 && (
@@ -230,11 +271,52 @@ const Marketplace = () => {
                 </DialogContent>
               </Dialog>
 
-              <Link to="/chat/1">
-                <Button variant="ghost" size="icon">
-                  <MessageSquare className="w-5 h-5" />
-                </Button>
-              </Link>
+              {/* Messages dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <MessageSquare className="w-5 h-5" />
+                    {/* unread dot if any unread messages */}
+                    {(() => {
+                      try {
+                        const key = currentUser ? `messages_${currentUser.collegeEmail}` : 'messages_guest';
+                        const msgs = JSON.parse(sessionStorage.getItem(key) || '[]');
+                        if (msgs.some((m: any) => m.unread)) {
+                          return <span className="absolute top-1 right-1 w-2 h-2 bg-secondary rounded-full" />;
+                        }
+                      } catch (e) {}
+                      return null;
+                    })()}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <div className="px-3 py-2 border-b border-border">
+                    <p className="font-medium">Messages</p>
+                  </div>
+                  {(() => {
+                    try {
+                      const key = currentUser ? `messages_${currentUser.collegeEmail}` : 'messages_guest';
+                      const msgs = JSON.parse(sessionStorage.getItem(key) || '[]');
+                      if (msgs.length === 0) {
+                        return <div className="p-3 text-sm text-muted-foreground">No conversations yet</div>;
+                      }
+                      return msgs.map((c: any) => (
+                        <DropdownMenuItem key={c.id} onClick={() => window.location.href = `/chat/${c.id}`}>
+                          <div className="flex items-center justify-between w-full">
+                            <div>
+                              <div className="font-medium text-sm">{c.name}</div>
+                              <div className="text-xs text-muted-foreground truncate w-44">{c.last}</div>
+                            </div>
+                            {c.unread && <div className="w-2 h-2 bg-secondary rounded-full" />}
+                          </div>
+                        </DropdownMenuItem>
+                      ));
+                    } catch (e) {
+                      return <div className="p-3 text-sm text-muted-foreground">No conversations yet</div>;
+                    }
+                  })()}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Link to="/sell">
                 <Button variant="secondary" size="sm" className="gap-2">
                   <Plus className="w-4 h-4" />
@@ -251,23 +333,40 @@ const Marketplace = () => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="px-3 py-2 border-b border-border">
-                    <p className="font-medium">Rahul Sharma</p>
-                    <p className="text-sm text-muted-foreground">rahul@iitd.ac.in</p>
+                    <p className="font-medium">{currentUser ? currentUser.fullName : 'Guest'}</p>
+                    <p className="text-sm text-muted-foreground">{currentUser ? currentUser.collegeEmail : 'Not signed in'}</p>
                   </div>
-                  <DropdownMenuItem onClick={() => navigate("/marketplace")}>
+                  <DropdownMenuItem onClick={() => navigate('/profile')}>
+                    <User className="w-4 h-4 mr-2" />
+                    View Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/edit-profile')}>
+                    <Settings className="w-4 h-4 mr-2" />
+                    Edit Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/my-listings')}>
                     <ShoppingBag className="w-4 h-4 mr-2" />
                     My Listings
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => toast.info("Settings coming soon!")}>
+                  <DropdownMenuItem onClick={() => navigate('/favorites')}>
+                    <Heart className="w-4 h-4 mr-2" />
+                    Favorites
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/settings')}>
                     <Settings className="w-4 h-4 mr-2" />
                     Settings
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => toast.info("Help center opening...")}>
+                  <DropdownMenuItem onClick={() => navigate('/help')}>
                     <HelpCircle className="w-4 h-4 mr-2" />
                     Help & Support
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                  <DropdownMenuItem onClick={() => {
+                    // logout: clear session user and navigate to login
+                    sessionStorage.removeItem('currentUser');
+                    toast.success('Logged out');
+                    navigate('/login');
+                  }} className="text-destructive">
                     <LogOut className="w-4 h-4 mr-2" />
                     Log Out
                   </DropdownMenuItem>
