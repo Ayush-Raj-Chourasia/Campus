@@ -1,6 +1,6 @@
 {
   "name": "campusx-backend",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Backend API for CampusX marketplace",
   "main": "server.js",
   "scripts": {
@@ -8,7 +8,12 @@
     "dev": "nodemon server.js",
     "test": "jest"
   },
-  "keywords": ["marketplace", "escrow", "student", "api"],
+  "keywords": [
+    "marketplace",
+    "escrow",
+    "student",
+    "api"
+  ],
   "author": "Team CampusX",
   "license": "ISC",
   "dependencies": {
