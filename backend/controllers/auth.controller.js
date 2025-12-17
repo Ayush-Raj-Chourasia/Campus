@@ -27,7 +27,7 @@ const register = async (req, res) => {
     }
 
     // Validate Odisha college email (basic check - frontend has detailed validation)
-    const validDomains = ['iitbbs.ac.in', 'nitrkl.ac.in', 'kiit.ac.in', 'soauniversity.ac.in', 'silicon.ac.in'];
+    const validDomains = ['iitbbs.ac.in', 'nitrkl.ac.in', 'kiit.ac.in', 'iter.ac.in', 'soauniversity.ac.in', 'silicon.ac.in'];
     const emailDomain = email.split('@')[1];
     const isValidCollege = validDomains.some(domain => emailDomain?.includes(domain));
     
