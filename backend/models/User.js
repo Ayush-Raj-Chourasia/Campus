@@ -37,11 +37,7 @@ const userSchema = new mongoose.Schema({
   department: {
     type: String
   },
-  isVerified: {
-    type: Boolean,
-    default: false
-  },
-  isEmailVerified: {
+  verified: {
     type: Boolean,
     default: false
   },
@@ -70,11 +66,11 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'admin'],
     default: 'user'
   },
-  verificationOTP: {
+  otp: {
     type: String,
     select: false
   },
-  verificationOTPExpires: {
+  otpExpiry: {
     type: Date,
     select: false
   },
@@ -114,7 +110,7 @@ userSchema.methods.comparePassword = async function(enteredPassword) {
 };
 
 // Generate JWT token
-userSchema.methods.generateAuthToken = function() {
+userSchema.methods.generateToken = function() {
   return jwt.sign(
     { id: this._id, email: this.email, role: this.role },
     process.env.JWT_SECRET,
@@ -122,11 +118,16 @@ userSchema.methods.generateAuthToken = function() {
   );
 };
 
+// Backward compatibility
+userSchema.methods.generateAuthToken = function() {
+  return this.generateToken();
+};
+
 // Generate OTP
 userSchema.methods.generateOTP = function() {
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  this.verificationOTP = otp;
-  this.verificationOTPExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
+  this.otp = otp;
+  this.otpExpiry = Date.now() + 10 * 60 * 1000; // 10 minutes
   return otp;
 };
 
