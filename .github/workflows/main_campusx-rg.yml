@@ -54,6 +54,13 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_7CF6B66D9A894E0E98B452676F82EF40 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_EE0F5332E99B4C47B2067B7D6BB8861C }}
 
+      - name: Update FRONTEND_URL environment variable
+        uses: azure/appservice-settings@v1
+        with:
+          app-name: 'campusx-rg'
+          slot-name: 'Production'
+          app-settings-json: '[{"name":"FRONTEND_URL","value":"https://campus-x-tan.vercel.app","slotSetting":false}]'
+
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
