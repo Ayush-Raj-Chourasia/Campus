@@ -51,7 +51,8 @@ app.get('/api/health', (req, res) => {
     message: 'CampusX API is running',
     timestamp: new Date().toISOString(),
     database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-    environment: process.env.NODE_ENV || 'development'
+    environment: process.env.NODE_ENV || 'development',
+    version: '1.2.0' // Added version to verify deployment
   });
 });
 
