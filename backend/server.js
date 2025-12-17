@@ -14,6 +14,12 @@ const app = express();
 // Connect to MongoDB
 connectDB();
 
+// Log server initialization
+console.log('==========================================');
+console.log(`🚀 CampusX Server v1.2.1 Starting...`);
+console.log(`📅 ${new Date().toISOString()}`);
+console.log('==========================================');
+
 // Middleware
 app.use(helmet()); // Security headers
 
