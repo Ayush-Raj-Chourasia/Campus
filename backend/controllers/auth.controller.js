@@ -26,15 +26,100 @@ const register = async (req, res) => {
       });
     }
 
-    // Validate Odisha college email (basic check - frontend has detailed validation)
-    const validDomains = ['iitbbs.ac.in', 'nitrkl.ac.in', 'kiit.ac.in', 'iter.ac.in', 'soauniversity.ac.in', 'silicon.ac.in'];
+    // Validate college email (expanded list for testing & production)
+    const validDomains = [
+      // Original domains
+      'iitbbs.ac.in', 'nitrkl.ac.in', 'kiit.ac.in', 'soa.ac.in', 'iitg.ac.in', 'op.iitg.ac.in', 'silicon.ac.in',
+      
+      // IITs
+      'iitb.ac.in', 'iitd.ac.in', 'iitm.ac.in', 'iitk.ac.in', 'iitr.ac.in', 'iitp.ac.in',
+      'iiti.ac.in', 'iitgn.ac.in', 'iitj.ac.in', 'iitmandi.ac.in', 'iitbhilai.ac.in',
+      'iitgoa.ac.in', 'iitdh.ac.in', 'iitpkd.ac.in', 'iittp.ac.in', 'iitbhu.ac.in',
+      
+      // NITs
+      'nitw.ac.in', 'nitt.edu', 'nitk.ac.in', 'nitc.ac.in', 'nits.ac.in', 'nitap.ac.in',
+      'nituk.ac.in', 'nitmanipur.ac.in', 'nitmz.ac.in', 'nitsikkim.ac.in', 'nitnagaland.ac.in',
+      'nitdgp.ac.in', 'nitjsr.ac.in', 'nitrr.ac.in', 'nitmeghalaya.in',
+      
+      // IIITs
+      'iiita.ac.in', 'iiitb.ac.in', 'iiith.ac.in', 'iiitdm.ac.in', 'iiitn.ac.in',
+      'iiits.ac.in', 'iiitkottayam.ac.in', 'iiitbhopal.ac.in', 'iiit-bh.ac.in',
+      
+      // IIMs
+      'iimahd.ac.in', 'iimb.ac.in', 'iiml.ac.in', 'iimc.ac.in', 'iimk.ac.in',
+      'iimi.ac.in', 'iimranchi.ac.in', 'iimraipur.ac.in', 'iimsambalpur.ac.in',
+      'iimshillong.ac.in', 'iimudaipur.ac.in', 'iimt.ac.in',
+      
+      // IISERs
+      'iiserkol.ac.in', 'iisermohali.ac.in', 'iiserpune.ac.in', 'iisertvm.ac.in',
+      'iiserbhopal.ac.in', 'iisertirupati.ac.in', 'iiserberhampur.ac.in', 'iiserbpr.ac.in',
+      
+      // Central Universities
+      'du.ac.in', 'jnu.ac.in', 'amu.ac.in', 'jamiahamdard.edu', 'visvabharati.ac.in',
+      'hcu.ac.in', 'tezu.ernet.in', 'cuo.ac.in',
+      
+      // Odisha Universities
+      'utkaluniversity.ac.in', 'bput.ac.in', 'suniv.ac.in', 'fmuniversity.nic.in',
+      'dduniversity.ac.in', 'nou.nic.in', 'uuc.ac.in', 'ouat.ac.in', 'vssut.ac.in',
+      'ravenshawuniversity.ac.in', 'khallikote.ac.in', 'bamu.ac.in',
+      
+      // Odisha Private/Deemed
+      'soasuniversity.ac.in', 'cutm.ac.in', 'ximuniversity.edu.in', 'ximb.ac.in',
+      'asbm.ac.in', 'cvramanglobaluniversity.ac.in', 'birlaglobaluniversity.edu.in',
+      'srisriuniversity.edu.in', 'niituniversity.in',
+      
+      // Jharkhand
+      'bitmesra.ac.in', 'ranchiuniversity.ac.in', 'iitism.ac.in', 'vinobabhaveuniversity.ac.in',
+      'kolhanuniversity.ac.in',
+      
+      // West Bengal
+      'iitkgp.ac.in', 'jadavpuruniversity.in', 'caluniv.ac.in', 'presiuniv.ac.in',
+      'makautwb.ac.in', 'heritageit.edu', 'iem.edu.in',
+      
+      // Bihar
+      'patnauniversity.ac.in', 'lnmu.ac.in', 'tmbuniv.ac.in',
+      
+      // Deemed/Private (High Usage)
+      'bits-pilani.ac.in', 'vit.ac.in', 'srmist.edu.in', 'manipal.edu', 'amrita.edu',
+      'lpu.in', 'upes.ac.in', 'mitwpu.edu.in', 'kluniversity.in', 'klef.ac.in',
+      'thapar.edu', 'snu.edu.in', 'ashoka.edu.in', 'opju.ac.in', 'plaksha.edu.in',
+      'sastra.edu',
+      
+      // Engineering Universities
+      'annauniv.edu', 'jntuh.ac.in', 'jntuk.edu.in', 'jntua.ac.in', 'aktu.ac.in',
+      
+      // Research/Science
+      'iisc.ac.in', 'tifr.res.in', 'niser.ac.in', 'isi.ac.in',
+      
+      // Law Universities
+      'nls.ac.in', 'nluo.ac.in', 'nludelhi.ac.in', 'nlujodhpur.ac.in',
+      
+      // Medical
+      'aiimsbhubaneswar.edu.in', 'aiims.edu', 'pgimer.edu.in', 'cmcvellore.ac.in',
+      
+      // Design/Architecture
+      'nid.edu', 'spa.ac.in',
+      
+      // Open Universities
+      'ignou.ac.in',
+      
+      // Defence/Space
+      'nda.nic.in', 'iist.ac.in',
+      
+      // North-East
+      'dibrugarhuni.ac.in', 'guwahati.ac.in', 'tripurauniv.ac.in',
+      
+      // Odisha Colleges
+      'panchayatcollege.in', 'sgckanikapada.org', 'pnautonomouscollege.in'
+    ];
+    
     const emailDomain = email.split('@')[1];
     const isValidCollege = validDomains.some(domain => emailDomain?.includes(domain));
     
     if (!isValidCollege) {
       return res.status(400).json({ 
         success: false, 
-        message: 'Please use a valid Odisha college email address' 
+        message: 'Please use a valid college email address' 
       });
     }
 
