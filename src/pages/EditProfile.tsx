@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CircularImageCropper } from "@/components/CircularImageCropper";
 import { toast } from "sonner";
 
 const EditProfile = () => {
@@ -18,6 +19,8 @@ const EditProfile = () => {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [branch, setBranch] = useState("");
   const [year, setYear] = useState("");
+  const [showCropper, setShowCropper] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<string>("");
 
   useEffect(() => {
     const data = sessionStorage.getItem("currentUser");
@@ -49,6 +52,38 @@ const EditProfile = () => {
 
     toast.success("Profile updated");
     navigate('/profile');
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size (1MB max)
+    if (file.size > 1024 * 1024) {
+      toast.error("File size must be less than 1MB");
+      return;
+    }
+
+    // Validate file type
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error("Only JPG, PNG, and WebP formats are supported");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImageToCrop(reader.result as string);
+      setShowCropper(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCropComplete = (croppedImage: string) => {
+    const updated = { ...user, avatar: croppedImage };
+    setUser(updated);
+    sessionStorage.setItem("currentUser", JSON.stringify(updated));
+    toast.success("Profile photo updated");
+    setShowCropper(false);
   };
 
   if (!user) return null;
@@ -123,29 +158,42 @@ const EditProfile = () => {
 
             <div>
               <Label>Profile Photo</Label>
-              <input 
-                type="file" 
-                accept="image/*" 
-                className="block w-full text-sm text-muted-foreground
-                  file:mr-4 file:py-2 file:px-4
-                  file:rounded-md file:border-0
-                  file:text-sm file:font-semibold
-                  file:bg-primary file:text-primary-foreground
-                  hover:file:bg-primary/90
-                  cursor-pointer" 
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const dataUrl = reader.result as string;
-                    const updated = { ...user, avatar: dataUrl };
-                    setUser(updated);
-                    sessionStorage.setItem('currentUser', JSON.stringify(updated));
-                  };
-                  reader.readAsDataURL(file);
-                }} 
-              />
+              <div className="space-y-3">
+                {user.avatar && (
+                  <div className="flex items-center gap-3">
+                    <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary bg-muted flex items-center justify-center">
+                      {user.avatar.startsWith('data:image') ? (
+                        <img 
+                          src={user.avatar} 
+                          alt="profile" 
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-2xl">{user.fullName?.[0] || '👤'}</span>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Current Photo</p>
+                      <p className="text-xs text-muted-foreground">Click upload to change</p>
+                    </div>
+                  </div>
+                )}
+                <input 
+                  type="file" 
+                  accept=".jpg,.jpeg,.png,.webp,image/*" 
+                  className="block w-full text-sm text-muted-foreground
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-md file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-primary file:text-primary-foreground
+                    hover:file:bg-primary/90
+                    cursor-pointer" 
+                  onChange={handlePhotoUpload}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Max 1MB • JPG, PNG, WebP • Tap to crop and adjust
+                </p>
+              </div>
             </div>
 
             <div className="flex gap-2 pt-4">
@@ -154,6 +202,14 @@ const EditProfile = () => {
             </div>
           </div>
         </div>
+
+        {/* Circular Image Cropper Modal */}
+        <CircularImageCropper
+          isOpen={showCropper}
+          onClose={() => setShowCropper(false)}
+          imageSrc={imageToCrop}
+          onSave={handleCropComplete}
+        />
       </div>
     </div>
   );

@@ -264,7 +264,7 @@ const Signup = () => {
                     setPhoneNumber(numOnly);
                   }}
                   className={`pl-10 ${errors.phoneNumber ? "border-red-500" : ""}`}
-                  maxLength="10"
+                  maxLength={10}
                 />
               </div>
               {errors.phoneNumber && (
@@ -418,23 +418,22 @@ const Signup = () => {
         >
           <div className="text-6xl mb-6">🎓</div>
           <h2 className="text-3xl font-display font-bold mb-4">
-            India's #1 Student Marketplace
+            Trade Safely with Your Campus Community
           </h2>
-          <p className="text-primary-foreground/80 text-lg mb-8">
-            Connect with verified college students. Buy, sell, and exchange with confidence. 
-            100% student-to-student trusted platform.
+          <p className="text-primary-foreground/80 text-lg">
+            Join thousands of verified students buying and selling on CampusX.
+            Zero fraud. 100% student-to-student trust.
           </p>
           
-          <div className="grid grid-cols-2 gap-4">
+          <div className="mt-8 grid grid-cols-3 gap-4">
             {[
-              { icon: "🔒", label: "Verified Students" },
-              { icon: "✅", label: "Secure Payment" },
-              { icon: "🚫", label: "No Fake Ads" },
-              { icon: "⚡", label: "Instant Chat" },
-            ].map((item) => (
-              <div key={item.label} className="p-4 rounded-xl bg-primary-foreground/10 backdrop-blur">
-                <div className="text-3xl mb-2">{item.icon}</div>
-                <p className="text-sm font-medium">{item.label}</p>
+              { value: "50K+", label: "Students" },
+              { value: "₹0", label: "Scams" },
+              { value: "100%", label: "Verified" },
+            ].map((stat) => (
+              <div key={stat.label} className="p-4 rounded-xl bg-primary-foreground/10 backdrop-blur">
+                <p className="text-2xl font-bold">{stat.value}</p>
+                <p className="text-sm text-primary-foreground/70">{stat.label}</p>
               </div>
             ))}
           </div>
