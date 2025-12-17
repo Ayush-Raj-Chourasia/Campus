@@ -128,34 +128,55 @@ const VerifyOTP = () => {
 
     setIsLoading(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      // Call real backend API to verify OTP
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/auth/verify-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: signupData?.email,
+          otp: otp,
+        }),
+      });
 
-    // Mock OTP verification (in real app, backend would verify)
-    // Demo fallback: accept 123456 as a valid code
-    if (otp === signupData?.mockOTP || otp === "123456") {
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'OTP verification failed');
+      }
+
+      // Success! Store JWT token and navigate to marketplace
+      if (data.data?.token) {
+        localStorage.setItem('token', data.data.token);
+        localStorage.setItem('user', JSON.stringify(data.data.user));
+      }
+
       toast.success("✅ Account verified and created!");
 
-      // Clear signup data and navigate to marketplace (account created)
+      // Clear signup data and navigate to marketplace
       sessionStorage.removeItem("signupData");
-      // clear timers
       setTimeRemaining(0);
       navigate("/marketplace");
-    } else {
+
+    } catch (error: any) {
       const remaining = attemptsRemaining - 1;
       setAttemptsRemaining(remaining);
 
       if (remaining === 0) {
         setError("Verification time expired. Please restart signup.");
       } else {
-        setError(`Invalid code. ${remaining} attempt${remaining !== 1 ? "s" : ""} remaining.`);
+        setError(error.message || `Invalid code. ${remaining} attempt${remaining !== 1 ? "s" : ""} remaining.`);
       }
 
       setOtp("");
-      toast.error("❌ Incorrect verification code");
+      toast.error("❌ " + (error.message || "Incorrect verification code"));
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   const handleResendOtp = async () => {
@@ -171,22 +192,54 @@ const VerifyOTP = () => {
 
     setIsLoading(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      // Call real backend API to resend OTP
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/auth/send-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: signupData?.email,
+        }),
+      });
 
-    // Reset OTP timer and update resend count
-    setTimeRemaining(120); // Reset to 2 minutes
-    setIsOtpExpired(false);
-    setOtp("");
-    setResendCount((prev) => prev + 1);
-    setResendCooldown(RESEND_COOLDOWN_SECONDS); // Start 1-minute cooldown
-    setError("");
-    setAttemptsRemaining(5); // Reset attempts
-    // generate a new OTP and store
-    const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    const data = JSON.parse(sessionStorage.getItem("signupData") || "{}");
-    data.mockOTP = newOtp;
-    sessionStorage.setItem("signupData", JSON.stringify(data));
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to resend OTP');
+      }
+
+      // Reset OTP timer and update resend count
+      setTimeRemaining(120); // Reset to 2 minutes
+      setIsOtpExpired(false);
+      setOtp("");
+      setResendCount((prev) => prev + 1);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS); // Start 1-minute cooldown
+      setError("");
+      setAttemptsRemaining(5); // Reset attempts
+
+      // Update sessionStorage with new OTP (for dev mode)
+      if (data.otp) {
+        const storedData = JSON.parse(sessionStorage.getItem("signupData") || "{}");
+        storedData.otp = data.otp;
+        sessionStorage.setItem("signupData", JSON.stringify(storedData));
+        
+        // Demo log
+        // eslint-disable-next-line no-console
+        console.info("[DEMO] Resent Email OTP:", data.otp);
+      }
+
+      toast.success(`✅ New verification code sent to ${signupData?.email}`);
+      
+    } catch (error: any) {
+      toast.error(error.message || "Failed to resend OTP");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
     // demo log
     // eslint-disable-next-line no-console
