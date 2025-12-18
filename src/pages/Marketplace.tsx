@@ -480,13 +480,17 @@ const Marketplace = () => {
               <GraduationCap className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <h2 className="font-semibold">IIT Delhi Marketplace</h2>
-              <p className="text-sm text-muted-foreground">Trading with 2,847 verified students</p>
+              <h2 className="font-semibold">{currentUser?.college || 'Your College'} Marketplace</h2>
+              <p className="text-sm text-muted-foreground">
+                {filteredListings.length > 0 
+                  ? `${filteredListings.length} listings from verified students`
+                  : 'Trading with verified students from your campus'}
+              </p>
             </div>
           </div>
           <div className="trust-badge">
             <Shield className="w-3.5 h-3.5" />
-            Campus Verified
+            Campus Only
           </div>
         </motion.div>
 

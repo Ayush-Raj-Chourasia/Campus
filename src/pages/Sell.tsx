@@ -211,6 +211,15 @@ const Sell = () => {
           animate={{ opacity: 1, y: 0 }}
           className="space-y-6"
         >
+          {/* Campus Scoped Info */}
+          <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 flex items-center gap-3">
+            <Shield className="w-5 h-5 text-primary" />
+            <div>
+              <p className="font-medium text-primary">Campus-Only Listing</p>
+              <p className="text-sm text-muted-foreground">Only students from your college can see this listing</p>
+            </div>
+          </div>
+
           {/* Escrow Badge */}
           <div className="p-4 rounded-xl bg-success/10 border border-success/20 flex items-center gap-3">
             <Shield className="w-5 h-5 text-success" />
