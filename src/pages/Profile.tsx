@@ -41,6 +41,7 @@ const Profile = () => {
           const data = await response.json();
           // Backend returns { success: true, data: { user: {...} } }
           const userData = data.data.user || data.data;
+          console.log('Profile API Response:', userData); // Debug: check what data we get
           setUser(userData);
           // Update cached user data
           sessionStorage.setItem('currentUser', JSON.stringify(userData));
@@ -110,7 +111,11 @@ const Profile = () => {
           <div className="mt-6 space-y-3 text-sm">
             <div className="flex justify-between py-2 border-b border-border">
               <span className="text-muted-foreground">Phone:</span>
-              <span className="font-medium">{user.phone || user.phoneNumber || "-"}</span>
+              <span className="font-medium">
+                {user.phone || user.phoneNumber || (
+                  <span className="text-muted-foreground italic">Not provided</span>
+                )}
+              </span>
             </div>
             <div className="flex justify-between py-2 border-b border-border">
               <span className="text-muted-foreground">College:</span>

@@ -298,7 +298,11 @@ const login = async (req, res) => {
           college: user.college,
           verified: user.verified,
           trustScore: user.trustScore,
-          avatar: user.avatar
+          avatar: user.avatar,
+          phone: user.phone,
+          department: user.department,
+          year: user.year,
+          bio: user.bio
         },
         token
       }
@@ -526,7 +530,11 @@ const verifyOTP = async (req, res) => {
           email: user.email,
           college: user.college,
           verified: user.verified,
-          trustScore: user.trustScore
+          trustScore: user.trustScore,
+          phone: user.phone,
+          department: user.department,
+          year: user.year,
+          bio: user.bio
         },
         token
       }
