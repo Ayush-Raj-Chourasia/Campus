@@ -37,6 +37,17 @@ const Login = () => {
       const data = await response.json();
 
       if (!response.ok) {
+        // Check if user needs to verify OTP
+        if (response.status === 403 && data.requiresVerification) {
+          // Store email for OTP verification page
+          sessionStorage.setItem("signupData", JSON.stringify({
+            email: data.email,
+            name: email.split('@')[0],
+          }));
+          toast.error(data.message || 'Please verify your email first');
+          navigate('/verify-otp');
+          return;
+        }
         throw new Error(data.message || 'Login failed');
       }
 

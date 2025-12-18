@@ -274,6 +274,16 @@ const login = async (req, res) => {
       });
     }
 
+    // Check if user has verified their email (OTP verification)
+    if (!user.verified) {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'Please verify your email before logging in. Check your email for the OTP.',
+        requiresVerification: true,
+        email: user.email
+      });
+    }
+
     // Generate JWT token
     const token = user.generateToken();
 
