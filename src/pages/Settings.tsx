@@ -239,6 +239,9 @@ const Settings = () => {
                     ? "bg-primary"
                     : "bg-muted"
                 }`}
+                aria-label="Toggle new product notifications"
+                role="switch"
+                aria-checked={notifications.newProductNotifications}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -261,6 +264,9 @@ const Settings = () => {
                     ? "bg-primary"
                     : "bg-muted"
                 }`}
+                aria-label="Toggle new message notifications"
+                role="switch"
+                aria-checked={notifications.newMessageNotifications}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -293,6 +299,9 @@ const Settings = () => {
                     ? "bg-primary"
                     : "bg-muted"
                 }`}
+                aria-label="Toggle show online status"
+                role="switch"
+                aria-checked={privacy.showOnlineStatus}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -315,6 +324,9 @@ const Settings = () => {
                     ? "bg-primary"
                     : "bg-muted"
                 }`}
+                aria-label="Toggle allow messages from non-favorites"
+                role="switch"
+                aria-checked={privacy.allowNonFavoriteMessages}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -347,6 +359,9 @@ const Settings = () => {
                     ? "bg-primary"
                     : "bg-muted"
                 }`}
+                aria-label="Toggle dark mode"
+                role="switch"
+                aria-checked={theme === 'dark'}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -366,6 +381,7 @@ const Settings = () => {
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as any)}
                 className="ml-4 px-3 py-1 rounded border border-border bg-background text-sm"
+                aria-label="Select language"
               >
                 <option value="en">English</option>
                 <option value="hi">हिंदी (Hindi)</option>

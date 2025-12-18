@@ -239,6 +239,8 @@ const Sell = () => {
               multiple
               onChange={handleImageUpload}
               className="hidden"
+              aria-label="Upload product photos"
+              title="Upload product photos"
             />
             <div className="grid grid-cols-4 gap-3">
               <div 
@@ -255,6 +257,7 @@ const Sell = () => {
                   <button
                     onClick={() => removeImage(index)}
                     className="absolute top-1 right-1 w-6 h-6 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-label={`Remove image ${index + 1}`}
                   >
                     <X className="w-4 h-4" />
                   </button>

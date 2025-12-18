@@ -485,9 +485,9 @@ const Chat = () => {
             className="flex items-center gap-2 text-muted-foreground"
           >
             <div className="flex gap-1">
-              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:0ms]" />
+              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:150ms]" />
+              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:300ms]" />
             </div>
             <span className="text-sm">{product.seller} is typing...</span>
           </motion.div>
@@ -554,6 +554,7 @@ const Chat = () => {
             <button
               onClick={() => setImagePreview(null)}
               className="absolute -top-2 -right-2 w-6 h-6 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
+              aria-label="Remove image preview"
             >
               <X className="w-4 h-4" />
             </button>
@@ -578,9 +579,11 @@ const Chat = () => {
           accept="image/*"
           onChange={handleImageUpload}
           className="hidden"
+          aria-label="Upload image"
+          title="Upload image"
         />
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}>
+          <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()} aria-label="Upload image">
             <ImageIcon className="w-5 h-5" />
           </Button>
           <Input

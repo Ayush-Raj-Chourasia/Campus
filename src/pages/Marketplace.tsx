@@ -304,6 +304,7 @@ const Marketplace = () => {
                   <button
                     onClick={() => setSearchQuery("")}
                     className="absolute right-3 top-1/2 -translate-y-1/2"
+                    aria-label="Clear search"
                   >
                     <X className="w-4 h-4 text-muted-foreground" />
                   </button>
@@ -639,6 +640,7 @@ const Marketplace = () => {
                   <button 
                     onClick={() => toggleWishlist(listing.id)}
                     className="absolute top-3 right-3 w-10 h-10 rounded-full bg-card/80 backdrop-blur flex items-center justify-center hover:bg-card transition-colors"
+                    aria-label={wishlistedItems.includes(listing.id) ? "Remove from wishlist" : "Add to wishlist"}
                   >
                     <Heart className={`w-5 h-5 ${wishlistedItems.includes(listing.id) ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
                   </button>

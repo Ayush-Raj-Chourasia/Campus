@@ -187,7 +187,9 @@ const EditProfile = () => {
                     file:text-sm file:font-semibold
                     file:bg-primary file:text-primary-foreground
                     hover:file:bg-primary/90
-                    cursor-pointer" 
+                    cursor-pointer"
+                  aria-label="Upload profile picture"
+                  title="Upload profile picture" 
                   onChange={handlePhotoUpload}
                 />
                 <p className="text-xs text-muted-foreground">
