@@ -26,8 +26,8 @@ const register = async (req, res) => {
       });
     }
 
-    // TEST BYPASS: Auto-verify test@soa.ac.in for testing/demo purposes
-    const isTestAccount = email.toLowerCase() === 'test@soa.ac.in';
+    // TEST BYPASS: Auto-verify test accounts for testing/demo purposes
+    const isTestAccount = email.toLowerCase() === 'tester@campusx.test' || email.toLowerCase() === 'test@soa.ac.in';
     
     // Validate college email (expanded list for testing & production)
     const validDomains = [
