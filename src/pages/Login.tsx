@@ -19,26 +19,40 @@ const Login = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Demo login: validate against stored users created at signup
-    await new Promise(resolve => setTimeout(resolve, 800));
     try {
-      const users = JSON.parse(localStorage.getItem('users') || '[]');
-      const found = users.find((u: any) => u.collegeEmail === email && u.password === password);
-      if (!found) {
-        toast.error('Invalid email or password');
-        setIsLoading(false);
-        return;
+      // Call backend API for authentication
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Login failed');
       }
 
-      // set session user
-      sessionStorage.setItem('currentUser', JSON.stringify(found));
-      toast.success(`Welcome back, ${found.fullName || found.collegeEmail}`);
+      // Store user data and token in sessionStorage
+      sessionStorage.setItem('currentUser', JSON.stringify(data.data.user));
+      sessionStorage.setItem('authToken', data.data.token);
+      
+      toast.success(`Welcome back, ${data.data.user.name}!`);
       navigate('/marketplace');
-    } catch (e) {
-      toast.error('Login failed');
+      
+    } catch (error: any) {
+      toast.error(error.message || 'Invalid email or password');
+      console.error('Login error:', error);
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   const handleGoogleSignIn = async () => {
