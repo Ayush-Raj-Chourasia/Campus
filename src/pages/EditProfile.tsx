@@ -23,15 +23,57 @@ const EditProfile = () => {
   const [imageToCrop, setImageToCrop] = useState<string>("");
 
   useEffect(() => {
-    const data = sessionStorage.getItem("currentUser");
-    if (data) {
-      const u = JSON.parse(data);
-      setUser(u);
-      setPhoneNumber(u.phoneNumber || u.phone || "");
-      setBranch(u.branch || u.department || "");
-      setYear(u.year || "");
-    }
-  }, []);
+    const fetchProfile = async () => {
+      try {
+        const token = sessionStorage.getItem('authToken');
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const response = await fetch(`${API_URL}/api/auth/profile`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const userData = data.data.user;
+          setUser(userData);
+          sessionStorage.setItem('currentUser', JSON.stringify(userData));
+          setPhoneNumber(userData.phone || "");
+          setBranch(userData.department || "");
+          setYear(userData.year || "");
+        } else {
+          // Fallback to cached data
+          const cached = sessionStorage.getItem("currentUser");
+          if (cached) {
+            const u = JSON.parse(cached);
+            setUser(u);
+            setPhoneNumber(u.phone || "");
+            setBranch(u.department || "");
+            setYear(u.year || "");
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching profile:', error);
+        // Use cached data
+        const cached = sessionStorage.getItem("currentUser");
+        if (cached) {
+          const u = JSON.parse(cached);
+          setUser(u);
+          setPhoneNumber(u.phone || "");
+          setBranch(u.department || "");
+          setYear(u.year || "");
+        }
+      }
+    };
+
+    fetchProfile();
+  }, [navigate]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -130,13 +172,13 @@ const EditProfile = () => {
           <div className="space-y-4">
             <div>
               <Label>Full Name</Label>
-              <Input value={user.fullName || ""} readOnly className="bg-muted cursor-not-allowed" />
+              <Input value={user.name || user.fullName || ""} readOnly className="bg-muted cursor-not-allowed" />
               <p className="text-xs text-muted-foreground mt-1">Read-only • Set during signup</p>
             </div>
 
             <div>
               <Label>College Email</Label>
-              <Input value={user.collegeEmail} readOnly className="bg-muted cursor-not-allowed" />
+              <Input value={user.email || user.collegeEmail || ""} readOnly className="bg-muted cursor-not-allowed" />
               <p className="text-xs text-muted-foreground mt-1">Read-only • Verified account</p>
             </div>
 
