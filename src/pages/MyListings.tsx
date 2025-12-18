@@ -45,8 +45,21 @@ const MyListings = () => {
 
       if (response.ok) {
         const data = await response.json();
+        console.log('All listings:', data.data);
+        console.log('Current user:', user);
+        
+        // Get user ID - try both 'id' and '_id' fields
+        const userId = user.id || user._id;
+        console.log('User ID for filtering:', userId);
+        
         // Filter to show only current user's listings
-        const myListings = data.data.filter((l: any) => l.sellerId === user.id);
+        const myListings = data.data.filter((l: any) => {
+          console.log('Comparing listing sellerId:', l.sellerId, 'with user ID:', userId);
+          // Compare seller and sellerId fields with user id/_id
+          return String(l.seller) === String(userId) || 
+                 String(l.sellerId) === String(userId);
+        });
+        console.log('Filtered my listings:', myListings);
         setListings(myListings);
       } else {
         toast.error('Failed to load listings');

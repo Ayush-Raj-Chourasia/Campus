@@ -52,8 +52,8 @@ app.use(cors({
   credentials: true
 }));
 
-app.use(express.json()); // Parse JSON bodies
-app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
+app.use(express.json({ limit: '50mb' })); // Parse JSON bodies with increased limit for images
+app.use(express.urlencoded({ extended: true, limit: '50mb' })); // Parse URL-encoded bodies
 app.use(morgan('dev')); // Logging
 
 // Health check route

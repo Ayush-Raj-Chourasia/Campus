@@ -183,8 +183,12 @@ const Product = () => {
   };
 
   // Check if current user is the owner
-  const isOwner = currentUser && product && 
-    String(currentUser.id) === String(product.sellerId);
+  const userId = currentUser?.id || currentUser?._id;
+  const sellerId = product?.sellerId || product?.seller;
+  const isOwner = currentUser && product && userId && sellerId &&
+    (String(userId) === String(sellerId));
+  
+  console.log('Ownership check:', { userId, sellerId, isOwner, currentUser, product });
 
   const getCurrentStepIndex = () => {
     return escrowSteps.findIndex(s => s.state === currentEscrowState);

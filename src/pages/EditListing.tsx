@@ -76,19 +76,59 @@ const EditListing = () => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
+    if (images.length >= 5) {
+      toast.error('Maximum 5 images allowed');
+      return;
+    }
+
     setUploading(true);
     const newImages: string[] = [];
 
     for (let i = 0; i < Math.min(files.length, 5 - images.length); i++) {
       const file = files[i];
+      
+      // Compress image before upload
       const reader = new FileReader();
       
       await new Promise((resolve) => {
         reader.onloadend = () => {
           if (reader.result) {
-            newImages.push(reader.result as string);
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const ctx = canvas.getContext('2d');
+              
+              // Max dimensions
+              const MAX_WIDTH = 1200;
+              const MAX_HEIGHT = 1200;
+              let width = img.width;
+              let height = img.height;
+              
+              if (width > height) {
+                if (width > MAX_WIDTH) {
+                  height *= MAX_WIDTH / width;
+                  width = MAX_WIDTH;
+                }
+              } else {
+                if (height > MAX_HEIGHT) {
+                  width *= MAX_HEIGHT / height;
+                  height = MAX_HEIGHT;
+                }
+              }
+              
+              canvas.width = width;
+              canvas.height = height;
+              ctx?.drawImage(img, 0, 0, width, height);
+              
+              // Compress to JPEG with 0.7 quality
+              const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+              newImages.push(compressedDataUrl);
+              resolve(null);
+            };
+            img.src = reader.result as string;
+          } else {
+            resolve(null);
           }
-          resolve(null);
         };
         reader.readAsDataURL(file);
       });
@@ -96,6 +136,7 @@ const EditListing = () => {
 
     setImages([...images, ...newImages]);
     setUploading(false);
+    toast.success(`${newImages.length} image(s) added`);
   };
 
   const removeImage = (index: number) => {
