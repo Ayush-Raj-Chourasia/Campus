@@ -32,60 +32,74 @@ const escrowSteps: { state: EscrowState; label: string; description: string }[] 
 const Product = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const productId = parseInt(id || "0");
   
-  const listing = useListingsStore((state) => state.getListingById(productId));
   const escrowStates = useListingsStore((state) => state.escrowStates);
   const setEscrowState = useListingsStore((state) => state.setEscrowState);
-  const incrementViews = useListingsStore((state) => state.incrementViews);
   
+  const [product, setProduct] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showUPIPayment, setShowUPIPayment] = useState(false);
 
-  const currentEscrowState = escrowStates[productId] || "NONE";
+  const currentEscrowState = escrowStates[id || ""] || "NONE";
 
-  // Increment views when product page loads
+  // Fetch product data from API
   useEffect(() => {
-    if (listing) {
-      incrementViews(productId);
-    }
-  }, [productId, listing, incrementViews]);
+    const fetchProduct = async () => {
+      try {
+        const token = sessionStorage.getItem('authToken');
+        if (!token) {
+          navigate('/login');
+          return;
+        }
 
-  // Fallback product data if not found in store
-  const product = listing || {
-    id: productId,
-    title: "MacBook Air M1 2020",
-    description: "Selling my MacBook Air M1 as I'm upgrading to the new M3 model. The laptop is in excellent condition with no scratches or dents. Battery health is at 92%. Comes with original charger and box. Perfect for coding, design work, or everyday use. Great for any CS/IT student.",
-    price: 55000,
-    originalPrice: 92900,
-    condition: "Good",
-    seller: "Priya M.",
-    image: "💻",
-    rating: 5.0,
-    reviews: 12,
-    verified: true,
-    category: "electronics",
-  };
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const response = await fetch(`${API_URL}/api/listings/${id}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Product data:', data.data);
+          setProduct(data.data);
+          setIsWishlisted(data.data.wishlist || false);
+        } else {
+          toast.error('Failed to load product');
+          navigate('/marketplace');
+        }
+      } catch (error) {
+        console.error('Error fetching product:', error);
+        toast.error('Error loading product');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProduct();
+  }, [id, navigate]);
 
   const sellerInfo = {
-    name: product.seller,
-    avatar: product.seller.charAt(0),
-    college: product.college || "IIT Delhi",
-    year: product.year || "4th Year",
-    department: "Computer Science",
-    rating: product.rating,
-    reviews: product.reviews,
-    transactions: product.transactions || 0,
-    memberSince: product.memberSince ? formatMemberSince(product.memberSince) : "Aug 2024",
-    responseTime: product.responseTime ? formatResponseTime(product.responseTime) : "< 1 hour",
-    verified: product.verified,
+    name: product?.seller || "Unknown",
+    avatar: product?.seller?.charAt(0) || "U",
+    college: product?.college || "College",
+    year: "Student",
+    department: "Department",
+    rating: product?.trustScore ? Math.min(5, product.trustScore / 20) : 0,
+    reviews: 0,
+    transactions: 0,
+    memberSince: product?.createdAt ? formatMemberSince(new Date(product.createdAt)) : "Recently",
+    responseTime: "< 1 hour",
+    verified: product?.verified || false,
   };
 
   const aiPricingAnalysis = {
-    fairPrice: Math.round(product.price * 0.95),
-    marketAverage: Math.round(product.price * 1.18),
+    fairPrice: Math.round((product?.price || 0) * 0.95),
+    marketAverage: Math.round((product?.price || 0) * 1.18),
     verdict: "Great Deal",
     confidence: 94,
   };
@@ -99,14 +113,14 @@ const Product = () => {
     setIsProcessing(true);
     
     // Simulate escrow flow after successful payment
-    setEscrowState(productId, "INITIATED");
+    setEscrowState(id || "", "INITIATED");
     
     await new Promise(resolve => setTimeout(resolve, 1500));
-    setEscrowState(productId, "ESCROW_HOLD");
+    setEscrowState(id || "", "ESCROW_HOLD");
     toast.success("Payment secured in escrow! Awaiting delivery.");
     
     await new Promise(resolve => setTimeout(resolve, 3000));
-    setEscrowState(productId, "DELIVERED");
+    setEscrowState(id || "", "DELIVERED");
     toast.info("Seller marked as delivered. Please confirm receipt.");
     
     setIsProcessing(false);
@@ -118,19 +132,38 @@ const Product = () => {
     toast.success("Confirming delivery...");
     
     await new Promise(resolve => setTimeout(resolve, 1500));
-    setEscrowState(productId, "RELEASED");
+    setEscrowState(id || "", "RELEASED");
     toast.success("Payment released to seller! Transaction complete.");
     
     setIsProcessing(false);
   };
 
   const handleMakeOffer = () => {
-    navigate(`/chat/${productId}`);
+    navigate(`/chat/${id}`);
   };
 
   const getCurrentStepIndex = () => {
     return escrowSteps.findIndex(s => s.state === currentEscrowState);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-muted-foreground mb-4">Product not found</p>
+          <Button onClick={() => navigate('/marketplace')}>Back to Marketplace</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -175,10 +208,16 @@ const Product = () => {
           >
             {/* Main Image */}
             <div className="aspect-square rounded-2xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center relative overflow-hidden">
-              {typeof product.image === 'string' && product.image.startsWith('data:image') ? (
-                <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
+              {product.images && product.images.length > 0 && product.images[selectedImage] ? (
+                typeof product.images[selectedImage] === 'string' && product.images[selectedImage].startsWith('http') ? (
+                  <img src={product.images[selectedImage]} alt={product.title} className="w-full h-full object-cover" />
+                ) : product.images[selectedImage].startsWith('data:image') ? (
+                  <img src={product.images[selectedImage]} alt={product.title} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-9xl">{product.images[selectedImage]}</span>
+                )
               ) : (
-                <span className="text-9xl">{product.image}</span>
+                <span className="text-9xl">📦</span>
               )}
               
               {/* Badges */}
@@ -194,19 +233,25 @@ const Product = () => {
             </div>
 
             {/* Thumbnails */}
-            <div className="flex gap-3">
-              {[product.image, "📱", "🔌"].map((img, i) => (
-                <button
-                  key={i}
-                  onClick={() => setSelectedImage(i)}
-                  className={`w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl transition-all ${
-                    selectedImage === i ? "ring-2 ring-secondary ring-offset-2" : ""
-                  }`}
-                >
-                  {img}
-                </button>
-              ))}
-            </div>
+            {product.images && product.images.length > 0 && (
+              <div className="flex gap-3 overflow-x-auto pb-2">
+                {product.images.map((img: string, i: number) => (
+                  <button
+                    key={i}
+                    onClick={() => setSelectedImage(i)}
+                    className={`w-20 h-20 flex-shrink-0 rounded-xl bg-muted flex items-center justify-center transition-all overflow-hidden ${
+                      selectedImage === i ? "ring-2 ring-primary ring-offset-2" : ""
+                    }`}
+                  >
+                    {typeof img === 'string' && (img.startsWith('http') || img.startsWith('data:image')) ? (
+                      <img src={img} alt={`${product.title} ${i + 1}`} className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-3xl">{img}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* AI Price Analysis */}
             <motion.div
@@ -270,10 +315,12 @@ const Product = () => {
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Clock className="w-4 h-4" />
-                2 days ago
+                {new Date(product.createdAt).toLocaleDateString('en-IN', { 
+                  month: 'short', 
+                  day: 'numeric' 
+                })}
               </span>
-              <span>234 views</span>
-              <span>18 wishlisted</span>
+              <span>{formatNumber(product.views || 0)} views</span>
             </div>
 
             {/* Description */}
