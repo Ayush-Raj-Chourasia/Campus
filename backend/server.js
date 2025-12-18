@@ -25,9 +25,12 @@ console.log('==========================================');
 // Middleware
 app.use(helmet()); // Security headers
 
-// CORS Configuration - Allow all Vercel deployments
+// CORS Configuration - Allow all Vercel deployments and local development
 const allowedOrigins = [
   'http://localhost:5173',
+  'http://localhost:8080',
+  'http://localhost:8081',
+  'http://localhost:3000',
   'https://campus-x-tan.vercel.app',
   'https://campusx-nu.vercel.app'
 ];
@@ -37,8 +40,10 @@ app.use(cors({
     // Allow requests with no origin (mobile apps, Postman, etc.)
     if (!origin) return callback(null, true);
     
-    // Check if origin is in allowed list or matches Vercel preview pattern
-    if (allowedOrigins.includes(origin) || origin.includes('.vercel.app')) {
+    // Check if origin is in allowed list or matches Vercel preview pattern or localhost
+    if (allowedOrigins.includes(origin) || 
+        origin.includes('.vercel.app') || 
+        origin.includes('localhost')) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
