@@ -8,8 +8,8 @@ import { Link, useNavigate } from "react-router-dom";
 const navLinks = [
   { label: "How it Works", href: "#how-it-works" },
   { label: "Features", href: "#features" },
-  { label: "Marketplace", href: "/marketplace", isRoute: true },
-  { label: "Sell", href: "/sell", isRoute: true },
+  { label: "Marketplace", href: "/marketplace", isRoute: true, requiresAuth: true },
+  { label: "Sell", href: "/sell", isRoute: true, requiresAuth: true },
 ];
 
 export const Navbar = () => {
@@ -18,6 +18,14 @@ export const Navbar = () => {
 
   const handleNavClick = (link: typeof navLinks[0]) => {
     if (link.isRoute) {
+      // Check if route requires authentication
+      if (link.requiresAuth) {
+        const token = sessionStorage.getItem('authToken');
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+      }
       navigate(link.href);
     } else {
       // Smooth scroll to section
@@ -46,13 +54,13 @@ export const Navbar = () => {
             <div className="hidden md:flex items-center gap-8">
               {navLinks.map((link) => (
                 link.isRoute ? (
-                  <Link
+                  <button
                     key={link.label}
-                    to={link.href}
+                    onClick={() => handleNavClick(link)}
                     className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
                   >
                     {link.label}
-                  </Link>
+                  </button>
                 ) : (
                   <button
                     key={link.label}
@@ -100,24 +108,13 @@ export const Navbar = () => {
               >
                 <div className="pt-4 pb-2 space-y-2">
                   {navLinks.map((link) => (
-                    link.isRoute ? (
-                      <Link
-                        key={link.label}
-                        to={link.href}
-                        className="block px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
-                        onClick={() => setIsOpen(false)}
-                      >
-                        {link.label}
-                      </Link>
-                    ) : (
-                      <button
-                        key={link.label}
-                        onClick={() => handleNavClick(link)}
-                        className="block w-full text-left px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
-                      >
-                        {link.label}
-                      </button>
-                    )
+                    <button
+                      key={link.label}
+                      onClick={() => handleNavClick(link)}
+                      className="block w-full text-left px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
+                    >
+                      {link.label}
+                    </button>
                   ))}
                   <div className="pt-4 space-y-2">
                     <Link to="/login" className="block" onClick={() => setIsOpen(false)}>

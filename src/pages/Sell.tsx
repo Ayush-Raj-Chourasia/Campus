@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { ImageCropper } from "@/components/ImageCropper";
 import { 
   ArrowLeft,
   Camera,
@@ -53,6 +54,8 @@ const Sell = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [aiSuggestedPrice, setAiSuggestedPrice] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showCropper, setShowCropper] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -75,35 +78,39 @@ const Sell = () => {
 
     setUploadError(null);
 
-    Array.from(files).forEach((file) => {
-      if (file.size > MAX_FILE_SIZE) {
-        setUploadError(`File "${file.name}" exceeds 1MB limit`);
-        toast.error(`File "${file.name}" exceeds 1MB limit`);
-        return;
-      }
+    const file = files[0];
+    if (file.size > MAX_FILE_SIZE) {
+      setUploadError(`File "${file.name}" exceeds 1MB limit`);
+      toast.error(`File "${file.name}" exceeds 1MB limit`);
+      return;
+    }
 
-      if (!file.type.startsWith("image/")) {
-        setUploadError("Only image files are allowed");
-        toast.error("Only image files are allowed");
-        return;
-      }
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Only image files are allowed");
+      toast.error("Only image files are allowed");
+      return;
+    }
 
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64 = event.target?.result as string;
-        setUploadedImages((prev) => [...prev, base64]);
-        toast.success("Image uploaded successfully!");
-      };
-      reader.onerror = () => {
-        toast.error("Failed to read file");
-      };
-      reader.readAsDataURL(file);
-    });
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      setImageToCrop(base64);
+      setShowCropper(true);
+    };
+    reader.onerror = () => {
+      toast.error("Failed to read file");
+    };
+    reader.readAsDataURL(file);
 
     // Reset input
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+  };
+
+  const handleCropComplete = (croppedImage: string) => {
+    setUploadedImages((prev) => [...prev, croppedImage]);
+    toast.success("Image cropped and uploaded successfully!");
   };
 
   const removeImage = (index: number) => {
@@ -131,47 +138,51 @@ const Sell = () => {
     
     setIsSubmitting(true);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const categoryObj = categories.find(c => c.id === formData.category);
-    
-    const currentUser = typeof window !== 'undefined' && sessionStorage.getItem('currentUser') ? JSON.parse(sessionStorage.getItem('currentUser')!) : null;
-
-    addListing({
-      title: formData.title,
-      description: formData.description,
-      price: parseFloat(formData.price),
-      originalPrice: parseFloat(formData.originalPrice),
-      condition: formData.condition,
-      category: formData.category,
-      image: uploadedImages.length > 0 ? uploadedImages[0] : (categoryObj?.emoji || "📦"),
-      seller: currentUser ? currentUser.fullName : 'You',
-      sellerId: currentUser ? (currentUser.id || 999) : 999,
-      college: "IIT Delhi",
-      year: "Student",
-      rating: 5.0,
-      reviews: 0,
-      verified: true,
-      escrow: true,
-      wishlist: false,
-    });
-    
-    setIsSubmitting(false);
-    toast.success("Item listed successfully!");
     try {
-      const note = {
-        id: Date.now(),
-        title: "New item posted in Marketplace",
-        message: formData.title,
-        time: "just now",
-        unread: true,
-      };
-      const stored = JSON.parse(sessionStorage.getItem('notifications') || '[]');
-      stored.unshift(note);
-      sessionStorage.setItem('notifications', JSON.stringify(stored));
-    } catch (e) {}
-    navigate("/marketplace");
+      // Get auth token
+      const token = sessionStorage.getItem('authToken');
+      if (!token) {
+        toast.error('Please login to create a listing');
+        navigate('/login');
+        return;
+      }
+
+      // Call real backend API
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/listings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: formData.title,
+          description: formData.description,
+          price: parseFloat(formData.price),
+          originalPrice: parseFloat(formData.originalPrice),
+          condition: formData.condition,
+          category: formData.category,
+          images: uploadedImages.length > 0 ? uploadedImages : []
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to create listing');
+      }
+
+      // Success! Navigate to marketplace
+      toast.success("✅ Item listed successfully!");
+      navigate("/marketplace");
+      
+    } catch (error: any) {
+      console.error('Create listing error:', error);
+      toast.error(error.message || 'Failed to create listing. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -200,6 +211,15 @@ const Sell = () => {
           animate={{ opacity: 1, y: 0 }}
           className="space-y-6"
         >
+          {/* Campus Scoped Info */}
+          <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 flex items-center gap-3">
+            <Shield className="w-5 h-5 text-primary" />
+            <div>
+              <p className="font-medium text-primary">Campus-Only Listing</p>
+              <p className="text-sm text-muted-foreground">Only students from your college can see this listing</p>
+            </div>
+          </div>
+
           {/* Escrow Badge */}
           <div className="p-4 rounded-xl bg-success/10 border border-success/20 flex items-center gap-3">
             <Shield className="w-5 h-5 text-success" />
@@ -219,6 +239,8 @@ const Sell = () => {
               multiple
               onChange={handleImageUpload}
               className="hidden"
+              aria-label="Upload product photos"
+              title="Upload product photos"
             />
             <div className="grid grid-cols-4 gap-3">
               <div 
@@ -235,6 +257,7 @@ const Sell = () => {
                   <button
                     onClick={() => removeImage(index)}
                     className="absolute top-1 right-1 w-6 h-6 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-label={`Remove image ${index + 1}`}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -392,6 +415,17 @@ const Sell = () => {
           </Button>
         </motion.div>
       </main>
+
+      {/* Image Cropper Modal */}
+      <ImageCropper
+        isOpen={showCropper}
+        onClose={() => {
+          setShowCropper(false);
+          setImageToCrop(null);
+        }}
+        onSave={handleCropComplete}
+        imageSrc={imageToCrop || ""}
+      />
     </div>
   );
 };

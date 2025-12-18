@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { Logo } from "@/components/icons/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FeedbackModal } from "@/components/FeedbackModal";
 import { 
   ArrowLeft,
   Shield, 
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { useListingsStore } from "@/stores/listingsStore";
 import { useChatStore, type Message } from "@/stores/chatStore";
+import { useMessagingStore } from "@/stores/messagingStore";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +51,7 @@ const Chat = () => {
   
   const listing = useListingsStore((state) => state.getListingById(listingId));
   const { getConversation, addMessage } = useChatStore();
+  const { moveToTop } = useMessagingStore();
   
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -60,6 +63,9 @@ const Chat = () => {
   const [callDuration, setCallDuration] = useState(0);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [escrowCompleted, setEscrowCompleted] = useState(false);
+  const [feedbackGiven, setFeedbackGiven] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const callTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -75,6 +81,31 @@ const Chat = () => {
   useEffect(() => {
     setMessages(getConversation(listingId));
   }, [listingId, getConversation]);
+
+  useEffect(() => {
+    // Initialize messaging store for this conversation
+    const chatId = `${listingId}-${product.seller}`;
+    const existingMessages = getConversation(listingId);
+    
+    if (existingMessages.length > 0) {
+      const lastMsg = existingMessages[existingMessages.length - 1];
+      moveToTop(chatId, lastMsg.content, new Date().toISOString());
+    } else {
+      // Initialize with default message
+      const { addOrUpdateChat } = useMessagingStore.getState();
+      addOrUpdateChat({
+        id: chatId,
+        name: product.seller,
+        lastMessage: "Start a conversation",
+        timestamp: new Date().toISOString(),
+        unread: 0,
+        listingId,
+        listingTitle: product.title,
+        listingPrice: product.price,
+        lastMessageTime: new Date(),
+      });
+    }
+  }, [listingId]);
 
   useEffect(() => {
     return () => {
@@ -105,6 +136,11 @@ const Chat = () => {
 
     setMessages(prev => [...prev, newMessage]);
     addMessage(listingId, newMessage);
+    
+    // Update messaging store to show in Messages page
+    const chatId = `${listingId}-${product.seller}`;
+    moveToTop(chatId, input || (imagePreview ? "[Image]" : ""), new Date().toISOString());
+    
     setInput("");
     setImagePreview(null);
 
@@ -112,14 +148,18 @@ const Chat = () => {
     setIsTyping(true);
     setTimeout(() => {
       setIsTyping(false);
+      const sellerMessage = getSellerResponse(input);
       const response: Message = {
         id: messages.length + 2,
         sender: "seller",
-        content: getSellerResponse(input),
+        content: sellerMessage,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages(prev => [...prev, response]);
       addMessage(listingId, response);
+      
+      // Update messaging with seller's response
+      moveToTop(chatId, sellerMessage, new Date().toISOString());
     }, 1500 + Math.random() * 1000);
   };
 
@@ -303,6 +343,17 @@ const Chat = () => {
     toast.success("Chat deleted");
   };
 
+  const handleCompleteEscrow = () => {
+    setEscrowCompleted(true);
+    setShowFeedback(true);
+    toast.success("✅ Payment released! Now share your feedback.");
+  };
+
+  const handleCloseFeedback = () => {
+    setShowFeedback(false);
+    setFeedbackGiven(true);
+  };
+
   return (
     <div className="h-screen flex flex-col bg-background">
       {/* Header */}
@@ -434,9 +485,9 @@ const Chat = () => {
             className="flex items-center gap-2 text-muted-foreground"
           >
             <div className="flex gap-1">
-              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:0ms]" />
+              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:150ms]" />
+              <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:300ms]" />
             </div>
             <span className="text-sm">{product.seller} is typing...</span>
           </motion.div>
@@ -457,6 +508,21 @@ const Chat = () => {
           >
             <Sparkles className="w-4 h-4" />
             {aiNegotiating ? "Activating..." : "Activate AI Negotiator"}
+          </Button>
+        </div>
+      )}
+
+      {/* Complete Escrow Button */}
+      {!escrowCompleted && (
+        <div className="px-4 pb-2">
+          <Button 
+            variant="trust" 
+            size="sm" 
+            className="w-full gap-2"
+            onClick={handleCompleteEscrow}
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            Complete Escrow & Release Payment
           </Button>
         </div>
       )}
@@ -488,6 +554,7 @@ const Chat = () => {
             <button
               onClick={() => setImagePreview(null)}
               className="absolute -top-2 -right-2 w-6 h-6 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
+              aria-label="Remove image preview"
             >
               <X className="w-4 h-4" />
             </button>
@@ -512,9 +579,11 @@ const Chat = () => {
           accept="image/*"
           onChange={handleImageUpload}
           className="hidden"
+          aria-label="Upload image"
+          title="Upload image"
         />
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}>
+          <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()} aria-label="Upload image">
             <ImageIcon className="w-5 h-5" />
           </Button>
           <Input
@@ -542,6 +611,16 @@ const Chat = () => {
           </Button>
         </div>
       </div>
+
+      {/* Feedback Modal */}
+      <FeedbackModal
+        isOpen={showFeedback}
+        onClose={handleCloseFeedback}
+        listingTitle={product.title}
+        userName={product.seller}
+        listingId={listingId}
+        role="buyer"
+      />
 
       {/* Call Modal */}
       <Dialog open={callModalOpen} onOpenChange={setCallModalOpen}>

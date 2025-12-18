@@ -67,11 +67,11 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', require('./routes/auth.routes'));
-// app.use('/api/listings', require('./routes/listing.routes'));
+app.use('/api/admin', require('./routes/admin.routes'));
+app.use('/api/listings', require('./routes/listing.routes'));
 // app.use('/api/chats', require('./routes/chat.routes'));
 // app.use('/api/escrow', require('./routes/escrow.routes'));
 // app.use('/api/users', require('./routes/user.routes'));
-// app.use('/api/admin', require('./routes/admin.routes'));
 // app.use('/api/ai', require('./routes/ai.routes'));
 
 // Error handling middleware

@@ -19,26 +19,51 @@ const Login = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Demo login: validate against stored users created at signup
-    await new Promise(resolve => setTimeout(resolve, 800));
     try {
-      const users = JSON.parse(localStorage.getItem('users') || '[]');
-      const found = users.find((u: any) => u.collegeEmail === email && u.password === password);
-      if (!found) {
-        toast.error('Invalid email or password');
-        setIsLoading(false);
-        return;
+      // Call backend API for authentication
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Check if user needs to verify OTP
+        if (response.status === 403 && data.requiresVerification) {
+          // Store email for OTP verification page
+          sessionStorage.setItem("signupData", JSON.stringify({
+            email: data.email,
+            name: email.split('@')[0],
+          }));
+          toast.error(data.message || 'Please verify your email first');
+          navigate('/verify-otp');
+          return;
+        }
+        throw new Error(data.message || 'Login failed');
       }
 
-      // set session user
-      sessionStorage.setItem('currentUser', JSON.stringify(found));
-      toast.success(`Welcome back, ${found.fullName || found.collegeEmail}`);
+      // Store user data and token in sessionStorage
+      sessionStorage.setItem('currentUser', JSON.stringify(data.data.user));
+      sessionStorage.setItem('authToken', data.data.token);
+      
+      toast.success(`Welcome back, ${data.data.user.name}!`);
       navigate('/marketplace');
-    } catch (e) {
-      toast.error('Login failed');
+      
+    } catch (error: any) {
+      toast.error(error.message || 'Invalid email or password');
+      console.error('Login error:', error);
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   const handleGoogleSignIn = async () => {
@@ -76,15 +101,9 @@ const Login = () => {
             </p>
           </div>
 
-          {/* Odisha College Email Only Notice */}
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/10 border border-primary/20">
-            <AlertCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-            <div className="text-sm">
-              <p className="font-semibold text-primary">Odisha College Students Only</p>
-              <p className="text-muted-foreground mt-1">
-                Sign in using your official college email from any Odisha institute (IIT, NIT, KIIT, SOA, etc.)
-              </p>
-            </div>
+          {/* College Email Notice */}
+          <div className="p-3 bg-muted/50 rounded-lg border border-border text-sm text-muted-foreground text-center">
+            Sign in using your official college email from any recognized institute.
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -106,16 +125,7 @@ const Login = () => {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <button 
-                    type="button"
-                    onClick={() => toast.info("Password reset link sent to your email!")}
-                    className="text-sm text-secondary hover:underline"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
+                <Label htmlFor="password">Password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                   <Input
@@ -135,6 +145,14 @@ const Login = () => {
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
+              </div>
+              <div className="flex justify-end">
+                <Link 
+                  to="/forgot-password"
+                  className="text-sm text-secondary hover:underline"
+                >
+                  Forgot password?
+                </Link>
               </div>
             </div>
 
@@ -181,8 +199,8 @@ const Login = () => {
             Trade Safely with Your Campus Community
           </h2>
           <p className="text-primary-foreground/80 text-lg">
-            Join thousands of verified students buying and selling on CampusX. 
-            Zero fraud, 100% trust.
+            Join thousands of verified students buying and selling on CampusX.
+            Zero fraud. 100% student-to-student trust.
           </p>
           
           <div className="mt-8 grid grid-cols-3 gap-4">
