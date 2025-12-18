@@ -110,16 +110,16 @@ const Profile = () => {
           <div className="mt-6 space-y-3 text-sm">
             <div className="flex justify-between py-2 border-b border-border">
               <span className="text-muted-foreground">Phone:</span>
-              <span className="font-medium">{user.phoneNumber || user.phone || "-"}</span>
+              <span className="font-medium">{user.phone || user.phoneNumber || "-"}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-border">
               <span className="text-muted-foreground">College:</span>
               <span className="font-medium">{user.college || user.collegeEmail?.split("@")[1] || "-"}</span>
             </div>
-            {user.branch && (
+            {(user.branch || user.department) && (
               <div className="flex justify-between py-2 border-b border-border">
                 <span className="text-muted-foreground">Branch:</span>
-                <span className="font-medium">{user.branch}</span>
+                <span className="font-medium">{user.branch || user.department}</span>
               </div>
             )}
             {user.year && (

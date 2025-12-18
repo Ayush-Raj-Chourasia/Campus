@@ -349,7 +349,7 @@ const getProfile = async (req, res) => {
 // @access  Private
 const updateProfile = async (req, res) => {
   try {
-    const { name, bio, phone, avatar } = req.body;
+    const { name, bio, phone, profilePicture, department, year } = req.body;
 
     const user = await User.findById(req.user.id);
     if (!user) {
@@ -363,14 +363,19 @@ const updateProfile = async (req, res) => {
     if (name) user.name = name;
     if (bio) user.bio = bio;
     if (phone) user.phone = phone;
-    if (avatar) user.avatar = avatar;
+    if (profilePicture) user.profilePicture = profilePicture;
+    if (department) user.department = department;
+    if (year) user.year = year;
 
     await user.save();
+
+    // Return updated user without password
+    const updatedUser = await User.findById(user._id).select('-password');
 
     res.status(200).json({
       success: true,
       message: 'Profile updated successfully',
-      data: { user }
+      data: { user: updatedUser }
     });
 
   } catch (error) {

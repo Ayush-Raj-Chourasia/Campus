@@ -27,31 +27,58 @@ const EditProfile = () => {
     if (data) {
       const u = JSON.parse(data);
       setUser(u);
-      setPhoneNumber(u.phoneNumber || "");
-      setBranch(u.branch || "");
+      setPhoneNumber(u.phoneNumber || u.phone || "");
+      setBranch(u.branch || u.department || "");
       setYear(u.year || "");
     }
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!user) return;
-    const updated = { ...user, phoneNumber, branch, year };
-    sessionStorage.setItem("currentUser", JSON.stringify(updated));
 
-    // Update in localStorage users list if present
     try {
-      const users = JSON.parse(localStorage.getItem("users") || "[]");
-      const idx = users.findIndex((x: any) => x.collegeEmail === updated.collegeEmail);
-      if (idx !== -1) {
-        users[idx] = { ...users[idx], ...updated };
-        localStorage.setItem("users", JSON.stringify(users));
+      const token = sessionStorage.getItem('authToken');
+      if (!token) {
+        toast.error('Please login again');
+        navigate('/login');
+        return;
       }
-    } catch (e) {
-      // ignore
-    }
 
-    toast.success("Profile updated");
-    navigate('/profile');
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      
+      // Prepare update data
+      const updateData: any = {};
+      if (phoneNumber) updateData.phone = phoneNumber;
+      if (branch) updateData.department = branch;
+      if (year) updateData.year = year;
+      if (user.avatar) updateData.profilePicture = user.avatar;
+
+      const response = await fetch(`${API_URL}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updateData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to update profile');
+      }
+
+      // Update local session storage with new data
+      const updatedUser = data.data.user;
+      sessionStorage.setItem('currentUser', JSON.stringify(updatedUser));
+      
+      toast.success('Profile updated successfully!');
+      navigate('/profile');
+      
+    } catch (error: any) {
+      console.error('Profile update error:', error);
+      toast.error(error.message || 'Failed to update profile');
+    }
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
