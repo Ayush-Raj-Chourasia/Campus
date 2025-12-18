@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { clearSession } from "@/lib/auth";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/icons/Logo";
@@ -454,10 +455,9 @@ const Marketplace = () => {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => {
-                    // logout: clear session user and navigate to login
-                    sessionStorage.removeItem('currentUser');
+                    clearSession();
                     toast.success('Logged out');
-                    navigate('/login');
+                    navigate('/');
                   }} className="text-destructive">
                     <LogOut className="w-4 h-4 mr-2" />
                     Log Out
@@ -630,10 +630,10 @@ const Marketplace = () => {
               >
                 {/* Image */}
                 <div className="relative aspect-square bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center overflow-hidden">
-                  {typeof listing.image === 'string' && listing.image.startsWith('data:image') ? (
-                    <img src={listing.image} alt={listing.title} className="w-full h-full object-cover" />
+                  {listing.image || (listing.images && listing.images.length > 0) ? (
+                    <img src={listing.image || listing.images[0]} alt={listing.title} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-7xl">{listing.image}</span>
+                    <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">No images</div>
                   )}
                   
                   {/* Wishlist Button */}

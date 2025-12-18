@@ -31,11 +31,47 @@ export const UPIPaymentModal = ({
   const [countdown, setCountdown] = useState<number>(5);
 
   const upiApps = [
-    { id: "gpay", name: "Google Pay", icon: "🔵", color: "bg-blue-500" },
-    { id: "phonepe", name: "PhonePe", icon: "🟣", color: "bg-purple-600" },
-    { id: "paytm", name: "Paytm", icon: "🔷", color: "bg-cyan-500" },
-    { id: "other", name: "Other UPI Apps", icon: "💳", color: "bg-gray-600" },
+    { id: "gpay", name: "Google Pay", color: "bg-white" },
+    { id: "phonepe", name: "PhonePe", color: "bg-white" },
+    { id: "paytm", name: "Paytm", color: "bg-white" },
+    { id: "other", name: "Other UPI Apps", color: "bg-gray-600" },
   ];
+
+  const renderAppIcon = (id: string) => {
+    switch (id) {
+      case 'gpay':
+        // Simplified Google Pay mark
+        return (
+          <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="8" fill="#fff"/>
+            <path d="M12 16h24v16H12z" fill="#4285F4"/>
+            <path d="M12 16h12v8H12z" fill="#34A853"/>
+            <path d="M24 16h12v8H24z" fill="#FBBC05"/>
+            <path d="M12 24h24v8H12z" fill="#EA4335"/>
+          </svg>
+        );
+      case 'phonepe':
+        return (
+          <svg width="28" height="28" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="8" fill="#FFFFFF"/>
+            <circle cx="24" cy="24" r="12" fill="#6C2B8B" />
+            <text x="24" y="28" textAnchor="middle" fontSize="14" fill="#fff" fontWeight={700}>P</text>
+          </svg>
+        );
+      case 'paytm':
+        return (
+          <svg width="28" height="28" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="8" fill="#FFFFFF"/>
+            <rect x="6" y="18" width="36" height="12" rx="3" fill="#00A6FF" />
+            <text x="24" y="26" textAnchor="middle" fontSize="10" fill="#fff" fontWeight={700}>pay</text>
+          </svg>
+        );
+      default:
+        return (
+          <div className="w-6 h-6 rounded-full bg-gray-500" />
+        );
+    }
+  };
 
   useEffect(() => {
     if (step === "PROCESSING" && countdown > 0) {
@@ -157,8 +193,8 @@ export const UPIPaymentModal = ({
                         onClick={() => handleUPISelection(app.id)}
                         className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-border hover:border-primary transition-colors"
                       >
-                        <div className={`w-12 h-12 ${app.color} rounded-full flex items-center justify-center text-2xl`}>
-                          {app.icon}
+                        <div className={`w-12 h-12 ${app.color} rounded-full flex items-center justify-center`}>
+                          {renderAppIcon(app.id)}
                         </div>
                         <span className="text-sm font-medium">{app.name}</span>
                       </button>

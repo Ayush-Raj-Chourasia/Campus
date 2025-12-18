@@ -23,7 +23,7 @@ const VerifyOTP = () => {
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [signupData, setSignupData] = useState<any>(null);
+  const [signupData, setSignupData] = useState<any>(null); // keeps signup info (source-of-truth)
   const [error, setError] = useState("");
 
   // OTP Management with persistence
@@ -45,7 +45,7 @@ const VerifyOTP = () => {
     }
     
     const parsedData = JSON.parse(data);
-    setSignupData(parsedData);
+    setSignupData(parsedData); // keep this to prefer these values when storing currentUser
 
     // Restore OTP expiry time from sessionStorage (persist across refresh)
     const storedExpiry = sessionStorage.getItem("otpExpiryTime");
@@ -158,15 +158,16 @@ const VerifyOTP = () => {
         throw new Error(data.message || 'OTP verification failed');
       }
 
-      // Success! Store JWT token and navigate to marketplace
+      // Success! Store JWT token and normalized user (keeping signup data as source-of-truth)
       if (data.data?.token) {
         sessionStorage.setItem('authToken', data.data.token);
-        sessionStorage.setItem('currentUser', JSON.stringify(data.data.user));
+        const { normalizeAndStoreUser } = await import('@/lib/auth');
+        normalizeAndStoreUser(data.data.user, signupData);
       }
 
       toast.success("✅ Account verified successfully!");
 
-      // Clear signup data and OTP timer from sessionStorage
+      // Clear signup data and OTP timer from sessionStorage (we already merged values)
       sessionStorage.removeItem("signupData");
       sessionStorage.removeItem("otpExpiryTime");
       sessionStorage.removeItem("resendCount");

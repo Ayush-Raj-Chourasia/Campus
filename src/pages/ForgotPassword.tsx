@@ -92,9 +92,10 @@ const ForgotPassword = () => {
         throw new Error(data.message || 'Failed to reset password');
       }
 
-      // Store user data and token
-      sessionStorage.setItem('currentUser', JSON.stringify(data.data.user));
+      // Merge and store normalized user (preserve any signup data)
       sessionStorage.setItem('authToken', data.data.token);
+      const { normalizeAndStoreUser } = await import('@/lib/auth');
+      normalizeAndStoreUser(data.data.user, sessionStorage.getItem('signupData'));
 
       toast.success('Password reset successful!');
       navigate('/marketplace');
@@ -117,9 +118,11 @@ const ForgotPassword = () => {
           className="w-full max-w-md space-y-8"
         >
           <div className="text-center">
-            <Link to="/" className="inline-block mb-8">
-              <Logo size="lg" />
-            </Link>
+            {(() => { const dest = typeof window !== 'undefined' && sessionStorage.getItem('authToken') ? '/marketplace' : '/'; return (
+              <Link to={dest} className="inline-block mb-8">
+                <Logo size="lg" />
+              </Link>
+            )})()}
             <h1 className="text-2xl font-display font-bold">
               {step === 'email' ? 'Forgot Password?' : 'Reset Password'}
             </h1>

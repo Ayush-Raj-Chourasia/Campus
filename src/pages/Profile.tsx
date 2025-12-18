@@ -3,6 +3,7 @@ import { Logo } from "@/components/icons/Logo";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { Shield, Moon, Sun } from "lucide-react";
+import { clearSession } from "@/lib/auth";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -46,7 +47,7 @@ const Profile = () => {
 
           <div className="mt-6 flex gap-2">
             <Button onClick={() => navigate('/edit-profile')}>Edit Profile</Button>
-            <Button variant="outline" onClick={() => { sessionStorage.removeItem('currentUser'); navigate('/login'); }}>Sign out</Button>
+            <Button variant="outline" onClick={() => { clearSession(); navigate('/'); }}>Sign out</Button>
           </div>
 
           {/* Dark Mode Quick Toggle */}
