@@ -15,7 +15,9 @@ import {
   Share2,
   Sparkles,
   Package,
-  Loader2
+  Loader2,
+  Pencil,
+  Trash2
 } from "lucide-react";
 import { toast } from "sonner";
 import { useListingsStore, type EscrowState } from "@/stores/listingsStore";
@@ -42,8 +44,17 @@ const Product = () => {
   const [selectedImage, setSelectedImage] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showUPIPayment, setShowUPIPayment] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
 
   const currentEscrowState = escrowStates[id || ""] || "NONE";
+
+  // Get current user
+  useEffect(() => {
+    const userData = sessionStorage.getItem('currentUser');
+    if (userData) {
+      setCurrentUser(JSON.parse(userData));
+    }
+  }, []);
 
   // Fetch product data from API
   useEffect(() => {
@@ -460,7 +471,28 @@ const Product = () => {
             </div>
 
             {/* Action Buttons */}
-            {currentEscrowState === "NONE" && (
+            {isOwner ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-lg bg-secondary/10 border border-secondary/20 text-center">
+                  <p className="text-sm text-muted-foreground">This is your listing</p>
+                </div>
+                <div className="flex gap-3">
+                  <Link to={`/edit-listing/${id}`} className="flex-1">
+                    <Button variant="default" size="lg" className="w-full gap-2">
+                      <Pencil className="w-5 h-5" />
+                      Edit Listing
+                    </Button>
+                  </Link>
+                  <Button 
+                    variant="destructive" 
+                    size="lg" 
+                    onClick={handleDeleteListing}
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </Button>
+                </div>
+              </div>
+            ) : currentEscrowState === "NONE" && (
               <div className="flex gap-3">
                 <Button 
                   variant="hero" 

@@ -20,6 +20,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Profile from "./pages/Profile";
 import EditProfile from "./pages/EditProfile";
 import MyListings from "./pages/MyListings";
+import EditListing from "./pages/EditListing";
 import Favorites from "./pages/Favorites";
 import Settings from "./pages/Settings";
 import Help from "./pages/Help";
@@ -114,6 +115,10 @@ const App = () => (
           <Route
             path="/my-listings"
             element={<ProtectedRoute><MyListings /></ProtectedRoute>}
+          />
+          <Route
+            path="/edit-listing/:id"
+            element={<ProtectedRoute><EditListing /></ProtectedRoute>}
           />
           <Route
             path="/favorites"
