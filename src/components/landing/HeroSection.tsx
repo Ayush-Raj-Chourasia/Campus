@@ -71,7 +71,10 @@ export const HeroSection = () => {
                 variant="hero" 
                 size="xl" 
                 className="group"
-                onClick={() => navigate('/signup')}
+
+                onClick={() => navigate("/signup")}
+
+
               >
                 Get Started Free
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
@@ -82,7 +85,9 @@ export const HeroSection = () => {
                 onClick={() => {
                   const element = document.querySelector('#how-it-works');
                   if (element) {
-                    element.scrollIntoView({ behavior: 'smooth' });
+
+                    element.scrollIntoView({ behavior: "smooth" });
+
                   }
                 }}
               >

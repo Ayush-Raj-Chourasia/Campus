@@ -1,12 +1,15 @@
 import { motion } from "framer-motion";
 import { 
   GraduationCap, 
-  Camera, 
   ShoppingBag, 
   MessageSquare, 
   Shield, 
   PartyPopper,
-  ArrowRight
+  ArrowRight,
+  CheckCircle2,
+  Users,
+  Zap,
+  Lock
 } from "lucide-react";
 
 const steps = [
@@ -14,44 +17,51 @@ const steps = [
     step: 1,
     icon: GraduationCap,
     title: "Verify Your College Email",
-    description: "Sign up with your official college email (.edu or institute domain) to get started.",
+    description: "Sign up using your official college email (institute domain) to get started.",
     highlight: "Takes 30 seconds",
   },
   {
     step: 2,
-    icon: Camera,
-    title: "Upload College ID",
-    description: "Upload your student ID for AI-powered verification. Instant approval for valid IDs.",
-    highlight: "AI Verified",
+    icon: Users,
+    title: "Create Your Campus Profile",
+    description: "Complete your profile with branch, year, and preferences to personalize your experience.",
+    highlight: "Verified Profile",
   },
   {
     step: 3,
     icon: ShoppingBag,
     title: "List or Browse Items",
-    description: "Post what you're selling or browse campus-exclusive listings from verified students.",
+    description: "Post what you're selling or explore campus-exclusive listings from verified students.",
     highlight: "Campus Only",
   },
   {
     step: 4,
     icon: MessageSquare,
     title: "Chat & Negotiate",
-    description: "Use encrypted chat with AI Negotiator to find the perfect price for both parties.",
+    description: "Use encrypted chat with the AI Negotiator to reach a fair price effortlessly.",
     highlight: "AI Assisted",
   },
   {
     step: 5,
     icon: Shield,
     title: "Secure Escrow Payment",
-    description: "Pay through our secure escrow. Money is held safely until you confirm delivery.",
+    description: "Pay through secure escrow. Funds are released only after delivery confirmation.",
     highlight: "100% Protected",
   },
   {
     step: 6,
     icon: PartyPopper,
     title: "Complete & Review",
-    description: "Confirm delivery, payment releases to seller, and leave ratings to build trust.",
-    highlight: "Build Reputation",
+    description: "Confirm delivery, leave reviews, and help build a trusted student marketplace.",
+    highlight: "Trusted Community",
   },
+];
+
+const whyCampusX = [
+  { icon: CheckCircle2, text: "Verified students only" },
+  { icon: Zap, text: "AI-powered negotiation" },
+  { icon: Lock, text: "Escrow-backed payments" },
+  { icon: Users, text: "Campus-exclusive trust" },
 ];
 
 export const HowItWorksSection = () => {
@@ -123,6 +133,41 @@ export const HowItWorksSection = () => {
             ))}
           </div>
         </div>
+
+        {/* Why CampusX Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="mt-24 pt-16 border-t border-border"
+        >
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <h3 className="text-2xl md:text-3xl font-display font-bold mb-4">
+              Why <span className="text-gradient">CampusX</span>?
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {whyCampusX.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.1 }}
+                  className="flex items-start gap-4 p-4"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Icon className="w-5 h-5 text-success" />
+                  </div>
+                  <p className="text-sm font-medium text-muted-foreground">{item.text}</p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </motion.div>
       </div>
     </section>
   );
