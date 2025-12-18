@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from "react";
 
-export type Language = "en" | "hi";
+export type Language = "en" | "hi" | "or" | "bn";
 
 interface LanguageContextType {
   language: Language;
@@ -12,7 +12,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(() => {
     const stored = sessionStorage.getItem("language");
-    return (stored === "en" || stored === "hi" ? stored : "en") as Language;
+    return (stored === "en" || stored === "hi" || stored === "or" || stored === "bn" ? stored : "en") as Language;
   });
 
   const setLanguage = (newLanguage: Language) => {

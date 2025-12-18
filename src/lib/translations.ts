@@ -481,9 +481,13 @@ export const translations = {
       trending: "ट्रेंडिंग",
     },
   },
+  
 };
 
-export const getTranslation = (path: string, language: "en" | "hi"): string => {
+// For prototype: reuse English map for Odia and Bengali so keys are available.
+(translations as any).or = translations.en;
+(translations as any).bn = translations.en;
+export const getTranslation = (path: string, language: "en" | "hi" | "or" | "bn"): string => {
   const keys = path.split(".");
   let value: any = translations[language];
 

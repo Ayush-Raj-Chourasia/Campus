@@ -34,7 +34,7 @@ const Product = () => {
   const navigate = useNavigate();
   const productId = parseInt(id || "0");
   
-  const listing = useListingsStore((state) => state.getListingById(productId));
+  const listingFromStore = useListingsStore((state) => state.getListingById(productId));
   const escrowStates = useListingsStore((state) => state.escrowStates);
   const setEscrowState = useListingsStore((state) => state.setEscrowState);
   const incrementViews = useListingsStore((state) => state.incrementViews);
@@ -44,43 +44,94 @@ const Product = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [showUPIPayment, setShowUPIPayment] = useState(false);
 
+  const [product, setProduct] = useState<any | null>(listingFromStore || null);
+  const [sellerProfile, setSellerProfile] = useState<any | null>(null);
+  const [loading, setLoading] = useState(!listingFromStore);
+
   const currentEscrowState = escrowStates[productId] || "NONE";
 
-  // Increment views when product page loads
+  // If we already have listing in store, use it and increment views
   useEffect(() => {
-    if (listing) {
+    if (listingFromStore) {
       incrementViews(productId);
+      setProduct(listingFromStore);
+      setLoading(false);
     }
-  }, [productId, listing, incrementViews]);
+  }, [productId, listingFromStore, incrementViews]);
 
-  // Fallback product data if not found in store
-  const product = listing || {
-    id: productId,
-    title: "MacBook Air M1 2020",
-    description: "Selling my MacBook Air M1 as I'm upgrading to the new M3 model. The laptop is in excellent condition with no scratches or dents. Battery health is at 92%. Comes with original charger and box. Perfect for coding, design work, or everyday use. Great for any CS/IT student.",
-    price: 55000,
-    originalPrice: 92900,
-    condition: "Good",
-    seller: "Priya M.",
-    image: "💻",
-    rating: 5.0,
-    reviews: 12,
-    verified: true,
-    category: "electronics",
-  };
+  // Fetch listing from backend (single source of truth)
+  useEffect(() => {
+    const fetchListing = async () => {
+      try {
+        setLoading(true);
+        const token = sessionStorage.getItem('authToken');
+        const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+        const res = await fetch(`${API_URL}/api/listings/${productId}`, {
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          }
+        });
 
-  const sellerInfo = {
-    name: product.seller,
-    avatar: product.seller.charAt(0),
-    college: product.college || "IIT Delhi",
-    year: product.year || "4th Year",
-    department: "Computer Science",
-    rating: product.rating,
-    reviews: product.reviews,
-    transactions: product.transactions || 0,
-    memberSince: product.memberSince ? formatMemberSince(product.memberSince) : "Aug 2024",
-    responseTime: product.responseTime ? formatResponseTime(product.responseTime) : "< 1 hour",
-    verified: product.verified,
+        if (!res.ok) {
+          console.error('Failed to fetch listing', await res.text());
+          setLoading(false);
+          return;
+        }
+
+        const json = await res.json();
+        if (json && json.data) {
+          setProduct(json.data);
+          incrementViews(productId);
+
+          // fetch seller profile
+          if (json.data.sellerId) {
+            try {
+              const sellerRes = await fetch(`${API_URL}/api/users/${json.data.sellerId}`);
+              if (sellerRes.ok) {
+                const sellerJson = await sellerRes.json();
+                setSellerProfile(sellerJson.data.user);
+              }
+            } catch (err) {
+              console.error('Failed to fetch seller profile', err);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching product:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (!listingFromStore) fetchListing();
+  }, [productId, listingFromStore, incrementViews]);
+
+  // sellerInfo derived from sellerProfile (fetched) or from product data
+  const sellerInfo = sellerProfile ? {
+    name: sellerProfile.name,
+    avatar: sellerProfile.profilePicture || (sellerProfile.name ? sellerProfile.name.charAt(0) : ''),
+    college: sellerProfile.college,
+    year: sellerProfile.year,
+    department: sellerProfile.department,
+    rating: product?.rating || null,
+    reviews: product?.reviews || 0,
+    transactions: sellerProfile.transactions ?? 0,
+    memberSince: sellerProfile.createdAt ? formatMemberSince(new Date(sellerProfile.createdAt)) : null,
+    responseTime: product?.responseTime ? formatResponseTime(product.responseTime) : null,
+    verified: sellerProfile.verified,
+  } : {
+    name: product?.seller || '',
+    avatar: product?.seller ? product.seller.charAt(0) : '',
+    college: product?.college || '',
+    year: product?.year || '',
+    department: '',
+    rating: product?.rating || null,
+    reviews: product?.reviews || 0,
+    transactions: product?.transactions || 0,
+    memberSince: product?.createdAt ? formatMemberSince(new Date(product.createdAt)) : null,
+    responseTime: product?.responseTime ? formatResponseTime(product.responseTime) : null,
+    verified: product?.verified || false,
   };
 
   const aiPricingAnalysis = {
@@ -175,10 +226,14 @@ const Product = () => {
           >
             {/* Main Image */}
             <div className="aspect-square rounded-2xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center relative overflow-hidden">
-              {typeof product.image === 'string' && product.image.startsWith('data:image') ? (
-                <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
+              {loading ? (
+                <div className="w-full h-full flex items-center justify-center">Loading...</div>
               ) : (
-                <span className="text-9xl">{product.image}</span>
+                product && product.images && product.images.length > 0 && (
+                  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                  // @ts-ignore
+                  <img src={product.images[selectedImage]} alt={product.title} className="w-full h-full object-cover" />
+                )
               )}
               
               {/* Badges */}
@@ -195,15 +250,17 @@ const Product = () => {
 
             {/* Thumbnails */}
             <div className="flex gap-3">
-              {[product.image, "📱", "🔌"].map((img, i) => (
+              {!loading && product?.images?.length > 0 && product.images.map((img: string, i: number) => (
                 <button
                   key={i}
                   onClick={() => setSelectedImage(i)}
-                  className={`w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl transition-all ${
+                  className={`w-20 h-20 rounded-xl overflow-hidden bg-muted flex items-center justify-center transition-all ${
                     selectedImage === i ? "ring-2 ring-secondary ring-offset-2" : ""
                   }`}
                 >
-                  {img}
+                  {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
+                  {/* @ts-ignore */}
+                  <img src={img} alt={`thumb-${i}`} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -259,10 +316,10 @@ const Product = () => {
                 <span className="px-3 py-1 rounded-lg bg-muted text-sm font-medium">{product.category}</span>
                 <span className="px-3 py-1 rounded-lg bg-secondary/10 text-secondary text-sm font-medium">{product.condition}</span>
               </div>
-              <h1 className="text-3xl font-display font-bold">{product.title}</h1>
+              <h1 className="text-3xl font-display font-bold">{product?.title}</h1>
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl font-bold text-secondary">₹{product.price.toLocaleString()}</span>
-                <span className="text-xl text-muted-foreground line-through">₹{product.originalPrice.toLocaleString()}</span>
+                <span className="text-4xl font-bold text-secondary">₹{product?.price?.toLocaleString?.()}</span>
+                <span className="text-xl text-muted-foreground line-through">₹{product?.originalPrice?.toLocaleString?.()}</span>
               </div>
             </div>
 
@@ -270,16 +327,16 @@ const Product = () => {
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Clock className="w-4 h-4" />
-                2 days ago
+                {product?.createdAt ? new Date(product.createdAt).toLocaleString() : '—'}
               </span>
-              <span>234 views</span>
-              <span>18 wishlisted</span>
+              <span>{product?.views ?? 0} views</span>
+              <span>{product?.wishlists ?? 0} wishlisted</span>
             </div>
 
             {/* Description */}
             <div className="space-y-2">
               <h3 className="font-semibold">Description</h3>
-              <p className="text-muted-foreground">{product.description}</p>
+              <p className="text-muted-foreground">{product?.description}</p>
             </div>
 
             {/* Meetup Locations */}
@@ -289,8 +346,8 @@ const Product = () => {
                 Preferred Meetup Spots
               </h3>
               <div className="flex flex-wrap gap-2">
-                {["Library", "Hostel Block", "Academic Block"].map((spot) => (
-                  <span key={spot} className="px-3 py-1.5 rounded-lg bg-muted text-sm">
+                {(product?.location ? [product.location.hostel, product.location.block, product.location.campus].filter(Boolean) : (product?.tags ?? [])).map((spot: string, idx: number) => (
+                  <span key={String(spot) + idx} className="px-3 py-1.5 rounded-lg bg-muted text-sm">
                     {spot}
                   </span>
                 ))}
@@ -361,25 +418,31 @@ const Product = () => {
             <div className="p-4 rounded-xl bg-card border border-border space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-primary-foreground font-bold text-lg">
-                    {sellerInfo.avatar}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold">{sellerInfo.name}</span>
-                      {sellerInfo.verified && (
-                        <CheckCircle2 className="w-4 h-4 text-success" />
+                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-primary-foreground font-bold text-lg">
+                      {sellerInfo.avatar && sellerInfo.avatar.startsWith('http') ? (
+                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                        // @ts-ignore
+                        <img src={sellerInfo.avatar} alt={sellerInfo.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-lg">{sellerInfo.avatar}</span>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {sellerInfo.department} • {sellerInfo.year}
-                    </p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Shield className="w-3 h-3 text-primary" />
-                      <p className="text-xs text-primary font-medium">{sellerInfo.college}</p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">{sellerInfo.name}</span>
+                        {sellerInfo.verified && (
+                          <CheckCircle2 className="w-4 h-4 text-success" />
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {sellerInfo.department || ''} {sellerInfo.department && sellerInfo.year ? '•' : ''} {sellerInfo.year || ''}
+                      </p>
+                      <div className="flex items-center gap-1 mt-1">
+                        <Shield className="w-3 h-3 text-primary" />
+                        <p className="text-xs text-primary font-medium">{sellerInfo.college}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
                 <div className="text-right">
                   <div className="flex items-center gap-1">
                     <Star className="w-4 h-4 fill-accent text-accent" />
@@ -395,11 +458,11 @@ const Product = () => {
                   <p className="text-xs text-muted-foreground">Transactions</p>
                 </div>
                 <div className="text-center">
-                  <p className="font-semibold">{sellerInfo.responseTime}</p>
+                  <p className="font-semibold">{sellerInfo.responseTime ?? '—'}</p>
                   <p className="text-xs text-muted-foreground">Response</p>
                 </div>
                 <div className="text-center">
-                  <p className="font-semibold">{sellerInfo.memberSince}</p>
+                  <p className="font-semibold">{sellerInfo.memberSince ?? '—'}</p>
                   <p className="text-xs text-muted-foreground">Member Since</p>
                 </div>
               </div>

@@ -119,7 +119,7 @@ const Settings = () => {
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">No user signed in</p>
+        <p className="text-muted-foreground">{t('errors.unauthorized')}</p>
       </div>
     );
   }
@@ -138,7 +138,7 @@ const Settings = () => {
         <section className="bg-card rounded-xl border border-border overflow-hidden">
           <div className="bg-muted/50 px-4 py-3 border-b border-border flex items-center gap-3">
             <Lock className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Account Settings</h2>
+            <h2 className="text-lg font-semibold">{t('settings.account')}</h2>
           </div>
 
           <div className="divide-y divide-border">
@@ -151,8 +151,8 @@ const Settings = () => {
                 <div className="flex items-center gap-3">
                   <Lock className="w-4 h-4 text-muted-foreground" />
                   <div>
-                    <p className="font-medium">Change Password</p>
-                    <p className="text-xs text-muted-foreground">Update your account password</p>
+                    <p className="font-medium">{t('settings.changePassword')}</p>
+                    <p className="text-xs text-muted-foreground">{t('settings.currentPassword')}</p>
                   </div>
                 </div>
                 <ChevronRight className={`w-5 h-5 transition-transform ${
@@ -164,35 +164,35 @@ const Settings = () => {
                 <div className="mt-4 space-y-3 bg-muted/30 p-4 rounded-lg">
                   <input
                     type="password"
-                    placeholder="Current Password"
+                    placeholder={t('settings.currentPassword')}
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
                   />
                   <input
                     type="password"
-                    placeholder="New Password"
+                    placeholder={t('settings.newPassword')}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
                   />
                   <input
                     type="password"
-                    placeholder="Confirm Password"
+                    placeholder={t('settings.confirmPassword')}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
                   />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={handlePasswordChange}>
-                      Update Password
+                      {t('settings.update')}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => setShowPasswordChange(false)}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </Button>
                   </div>
                 </div>
@@ -208,8 +208,8 @@ const Settings = () => {
                 <div className="flex items-center gap-3">
                   <LogOut className="w-4 h-4 text-muted-foreground" />
                   <div>
-                    <p className="font-medium">Logout from All Devices</p>
-                    <p className="text-xs text-muted-foreground">Sign out from all active sessions</p>
+                    <p className="font-medium">{t('settings.logoutAllDevices')}</p>
+                    <p className="text-xs text-muted-foreground">{t('settings.logoutAllDevicesDesc')}</p>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5" />
@@ -222,15 +222,15 @@ const Settings = () => {
         <section className="bg-card rounded-xl border border-border overflow-hidden">
           <div className="bg-muted/50 px-4 py-3 border-b border-border flex items-center gap-3">
             <Bell className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Notifications</h2>
+            <h2 className="text-lg font-semibold">{t('settings.notifications')}</h2>
           </div>
 
           <div className="divide-y divide-border">
             {/* New Product Notifications */}
             <div className="p-4 flex items-center justify-between">
               <div className="flex-1">
-                <p className="font-medium">New Product Notifications</p>
-                <p className="text-xs text-muted-foreground">Get notified about new items matching your interests</p>
+                <p className="font-medium">{t('settings.newProductNotifications')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.newProductDesc')}</p>
               </div>
               <button
                 onClick={() => handleNotificationToggle("newProductNotifications")}
@@ -254,8 +254,8 @@ const Settings = () => {
             {/* New Message Notifications */}
             <div className="p-4 flex items-center justify-between">
               <div className="flex-1">
-                <p className="font-medium">New Message Notifications</p>
-                <p className="text-xs text-muted-foreground">Get notified when you receive new messages</p>
+                <p className="font-medium">{t('settings.newMessageNotifications')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.newMessageDesc')}</p>
               </div>
               <button
                 onClick={() => handleNotificationToggle("newMessageNotifications")}
@@ -282,15 +282,15 @@ const Settings = () => {
         <section className="bg-card rounded-xl border border-border overflow-hidden">
           <div className="bg-muted/50 px-4 py-3 border-b border-border flex items-center gap-3">
             <Eye className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Privacy & Security</h2>
+            <h2 className="text-lg font-semibold">{t('settings.privacy')}</h2>
           </div>
 
           <div className="divide-y divide-border">
             {/* Show Online Status */}
             <div className="p-4 flex items-center justify-between">
               <div className="flex-1">
-                <p className="font-medium">Show Online Status</p>
-                <p className="text-xs text-muted-foreground">Let others see when you're active</p>
+                <p className="font-medium">{t('settings.showOnlineStatus')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.onlineStatusDesc')}</p>
               </div>
               <button
                 onClick={() => handlePrivacyToggle("showOnlineStatus")}
@@ -314,8 +314,8 @@ const Settings = () => {
             {/* Allow Messages from Non-Favorites */}
             <div className="p-4 flex items-center justify-between">
               <div className="flex-1">
-                <p className="font-medium">Allow Messages from Non-Favorites</p>
-                <p className="text-xs text-muted-foreground">Accept messages from any user</p>
+                <p className="font-medium">{t('settings.allowMessages')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.allowMessagesDesc')}</p>
               </div>
               <button
                 onClick={() => handlePrivacyToggle("allowNonFavoriteMessages")}
@@ -342,15 +342,15 @@ const Settings = () => {
         <section className="bg-card rounded-xl border border-border overflow-hidden">
           <div className="bg-muted/50 px-4 py-3 border-b border-border flex items-center gap-3">
             <Globe className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">App Preferences</h2>
+            <h2 className="text-lg font-semibold">{t('settings.preferences')}</h2>
           </div>
 
           <div className="divide-y divide-border">
             {/* Dark Mode */}
             <div className="p-4 flex items-center justify-between">
               <div className="flex-1">
-                <p className="font-medium">{t('darkMode')}</p>
-                <p className="text-xs text-muted-foreground">{t('darkModeDescription')}</p>
+                <p className="font-medium">{t('settings.darkMode')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.darkModeDescription')}</p>
               </div>
               <button
                 onClick={toggleTheme}
@@ -374,8 +374,8 @@ const Settings = () => {
             {/* Language */}
             <div className="p-4 flex items-center justify-between">
               <div className="flex-1">
-                <p className="font-medium">{t('language')}</p>
-                <p className="text-xs text-muted-foreground">{t('selectLanguage')}</p>
+                <p className="font-medium">{t('settings.language')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.selectLanguage')}</p>
               </div>
               <select
                 value={language}
@@ -384,7 +384,9 @@ const Settings = () => {
                 aria-label="Select language"
               >
                 <option value="en">English</option>
-                <option value="hi">हिंदी (Hindi)</option>
+                <option value="hi">हिंदी</option>
+                <option value="or">ଓଡ଼ିଆ</option>
+                <option value="bn">বাংলা</option>
               </select>
             </div>
           </div>
@@ -393,7 +395,7 @@ const Settings = () => {
         {/* Sign Out Button */}
         <div className="pt-4">
           <Button variant="destructive" className="w-full" onClick={handleLogout}>
-            Sign Out
+            {t('nav.logout')}
           </Button>
         </div>
       </div>

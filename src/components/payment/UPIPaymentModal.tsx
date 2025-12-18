@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import { QrCode, CheckCircle2, Loader2, ArrowLeft, Shield, Clock, AlertCircle } from "lucide-react";
+import gpayLogo from "./logos/gpay.svg";
+import phonepeLogo from "./logos/phonepe.svg";
+import paytmLogo from "./logos/paytm.svg";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -31,10 +34,10 @@ export const UPIPaymentModal = ({
   const [countdown, setCountdown] = useState<number>(5);
 
   const upiApps = [
-    { id: "gpay", name: "Google Pay", icon: "🔵", color: "bg-blue-500" },
-    { id: "phonepe", name: "PhonePe", icon: "🟣", color: "bg-purple-600" },
-    { id: "paytm", name: "Paytm", icon: "🔷", color: "bg-cyan-500" },
-    { id: "other", name: "Other UPI Apps", icon: "💳", color: "bg-gray-600" },
+    { id: "gpay", name: "Google Pay", logo: gpayLogo },
+    { id: "phonepe", name: "PhonePe", logo: phonepeLogo },
+    { id: "paytm", name: "Paytm", logo: paytmLogo },
+    { id: "other", name: "Other UPI Apps", logo: null },
   ];
 
   useEffect(() => {
@@ -157,8 +160,14 @@ export const UPIPaymentModal = ({
                         onClick={() => handleUPISelection(app.id)}
                         className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-border hover:border-primary transition-colors"
                       >
-                        <div className={`w-12 h-12 ${app.color} rounded-full flex items-center justify-center text-2xl`}>
-                          {app.icon}
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center`}>
+                          {app.logo ? (
+                            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                            // @ts-ignore
+                            <img src={app.logo} alt={app.name} className="w-10 h-10 object-contain" />
+                          ) : (
+                            <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">+</div>
+                          )}
                         </div>
                         <span className="text-sm font-medium">{app.name}</span>
                       </button>
