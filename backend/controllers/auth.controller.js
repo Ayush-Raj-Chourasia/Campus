@@ -390,7 +390,7 @@ const sendOTP = async (req, res) => {
   try {
     const { email } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await User.findOne({ email: email.toLowerCase() }).select('+otp +otpExpiry');
     if (!user) {
       return res.status(404).json({ 
         success: false, 
@@ -410,9 +410,28 @@ const sendOTP = async (req, res) => {
     const otp = user.generateOTP();
     await user.save();
 
-    // TODO: Send OTP via email (SendGrid/Nodemailer integration)
-    // For prototype, just return success
     console.log(`[OTP Resend] ${email}: ${otp}`);
+    console.log('[OTP Resend] OTP saved to DB:', user.otp);
+    console.log('[OTP Resend] OTP Expiry:', user.otpExpiry);
+
+    // Send OTP via email
+    try {
+      await sendEmail({
+        to: email,
+        subject: 'CampusX - Your Verification Code',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #2563eb;">Your Verification Code</h1>
+            <p>Your OTP verification code is:</p>
+            <h2 style="font-size: 36px; color: #2563eb; letter-spacing: 8px;">${otp}</h2>
+            <p>This code will expire in 10 minutes.</p>
+          </div>
+        `
+      });
+      console.log('✅ OTP resent via email');
+    } catch (emailError) {
+      console.error('❌ Failed to send OTP email:', emailError.message);
+    }
 
     res.status(200).json({
       success: true,
@@ -439,7 +458,8 @@ const verifyOTP = async (req, res) => {
   try {
     const { email, otp } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase() });
+    // Find user and explicitly select OTP fields (they might be excluded by default)
+    const user = await User.findOne({ email: email.toLowerCase() }).select('+otp +otpExpiry');
     if (!user) {
       return res.status(404).json({ 
         success: false, 
@@ -447,16 +467,35 @@ const verifyOTP = async (req, res) => {
       });
     }
 
+    console.log('[OTP Verification] Email:', email);
+    console.log('[OTP Verification] Received OTP:', otp, 'Type:', typeof otp);
+    console.log('[OTP Verification] Stored OTP:', user.otp, 'Type:', typeof user.otp);
+    console.log('[OTP Verification] OTP Expiry:', user.otpExpiry);
+    console.log('[OTP Verification] Current Time:', new Date());
+
     // Check OTP expiry (10 minutes)
-    if (user.otpExpiry < Date.now()) {
+    if (!user.otpExpiry || user.otpExpiry < Date.now()) {
       return res.status(400).json({ 
         success: false, 
         message: 'OTP has expired. Please request a new one.' 
       });
     }
 
-    // Verify OTP
-    if (user.otp !== otp) {
+    // Check if OTP exists
+    if (!user.otp) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'No OTP found. Please request a new one.' 
+      });
+    }
+
+    // Verify OTP - compare as strings
+    const receivedOtp = String(otp).trim();
+    const storedOtp = String(user.otp).trim();
+    
+    console.log('[OTP Verification] Comparing:', receivedOtp, '===', storedOtp, ':', receivedOtp === storedOtp);
+
+    if (storedOtp !== receivedOtp) {
       return res.status(400).json({ 
         success: false, 
         message: 'Invalid OTP' 
