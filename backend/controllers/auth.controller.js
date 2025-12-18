@@ -26,6 +26,9 @@ const register = async (req, res) => {
       });
     }
 
+    // TEST BYPASS: Auto-verify test@soa.ac.in for testing/demo purposes
+    const isTestAccount = email.toLowerCase() === 'test@soa.ac.in';
+    
     // Validate college email (expanded list for testing & production)
     const validDomains = [
       // Original domains
@@ -114,10 +117,10 @@ const register = async (req, res) => {
     ];
     
     const emailDomain = email.split('@')[1]?.toLowerCase();
-    const isValidCollege = validDomains.some(domain => emailDomain?.includes(domain.toLowerCase()));
+    const isValidCollege = isTestAccount || validDomains.some(domain => emailDomain?.includes(domain.toLowerCase()));
     
     // Log for debugging (remove in production)
-    console.log('Email domain check:', { emailDomain, isValidCollege });
+    console.log('Email domain check:', { emailDomain, isValidCollege, isTestAccount });
     
     if (!isValidCollege) {
       return res.status(400).json({ 
@@ -126,24 +129,47 @@ const register = async (req, res) => {
       });
     }
 
-    // Create user (unverified - will verify with OTP)
+    // Create user (test account is auto-verified)
     const user = await User.create({
       name,
       email: email.toLowerCase(),
       password, // Will be hashed by pre-save hook in User model
       college: college || 'Unknown College',
-      verified: false, // Will be true after email OTP verification
-      trustScore: 50 // Default trust score
+      verified: isTestAccount ? true : false, // Test account auto-verified
+      trustScore: isTestAccount ? 100 : 50 // Test account gets max trust
     });
 
-    // Generate OTP for email verification
-    const otp = user.generateOTP();
-    await user.save();
+    // Generate OTP for email verification (skip for test account)
+    let otp = null;
+    if (!isTestAccount) {
+      otp = user.generateOTP();
+      await user.save();
+      console.log(`[OTP] ${email}: ${otp}`);
+    }
 
-    // TODO: Send OTP via email (SendGrid/Nodemailer integration)
-    // For prototype, log to console
-    console.log(`[OTP] ${email}: ${otp}`);
+    // Test account gets immediate JWT token
+    if (isTestAccount) {
+      const token = user.generateToken();
+      return res.status(201).json({
+        success: true,
+        message: '✅ Test account created and auto-verified!',
+        data: {
+          email: user.email,
+          name: user.name,
+          user: {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            college: user.college,
+            verified: true,
+            trustScore: 100
+          },
+          token // Ready to use immediately
+        }
+      });
+    }
 
+    // Regular account - needs OTP verification
     res.status(201).json({
       success: true,
       message: 'Account created! Please check your email for verification code.',
