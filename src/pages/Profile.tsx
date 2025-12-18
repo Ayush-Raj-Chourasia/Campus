@@ -158,6 +158,9 @@ const Profile = () => {
             </div>
             <button
               onClick={toggleTheme}
+              aria-label="Toggle dark mode"
+              role="switch"
+              aria-checked={theme === 'dark' ? 'true' : 'false'}
               className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                 theme === 'dark'
                   ? "bg-primary"

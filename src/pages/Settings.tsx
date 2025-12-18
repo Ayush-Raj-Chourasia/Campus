@@ -241,7 +241,7 @@ const Settings = () => {
                 }`}
                 aria-label="Toggle new product notifications"
                 role="switch"
-                aria-checked={notifications.newProductNotifications}
+                aria-checked={notifications.newProductNotifications ? 'true' : 'false'}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -266,7 +266,7 @@ const Settings = () => {
                 }`}
                 aria-label="Toggle new message notifications"
                 role="switch"
-                aria-checked={notifications.newMessageNotifications}
+                aria-checked={notifications.newMessageNotifications ? 'true' : 'false'}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -301,7 +301,7 @@ const Settings = () => {
                 }`}
                 aria-label="Toggle show online status"
                 role="switch"
-                aria-checked={privacy.showOnlineStatus}
+                aria-checked={privacy.showOnlineStatus ? 'true' : 'false'}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -326,7 +326,7 @@ const Settings = () => {
                 }`}
                 aria-label="Toggle allow messages from non-favorites"
                 role="switch"
-                aria-checked={privacy.allowNonFavoriteMessages}
+                aria-checked={privacy.allowNonFavoriteMessages ? 'true' : 'false'}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -361,7 +361,7 @@ const Settings = () => {
                 }`}
                 aria-label="Toggle dark mode"
                 role="switch"
-                aria-checked={theme === 'dark'}
+                aria-checked={theme === 'dark' ? 'true' : 'false'}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
