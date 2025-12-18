@@ -451,7 +451,7 @@ const Product = () => {
                 </div>
               </div>
 
-              <Link to={`/chat/${productId}`}>
+              <Link to={`/chat/${id}`}>
                 <Button variant="outline" className="w-full gap-2">
                   <MessageSquare className="w-4 h-4" />
                   Message Seller
@@ -509,14 +509,16 @@ const Product = () => {
       </main>
 
       {/* UPI Payment Modal */}
-      <UPIPaymentModal
-        isOpen={showUPIPayment}
-        onClose={() => setShowUPIPayment(false)}
-        amount={product.price}
-        productTitle={product.title}
-        sellerName={product.seller}
-        onPaymentSuccess={handlePaymentSuccess}
-      />
+      {product && (
+        <UPIPaymentModal
+          isOpen={showUPIPayment}
+          onClose={() => setShowUPIPayment(false)}
+          amount={product.price}
+          productTitle={product.title}
+          sellerName={product.seller}
+          onPaymentSuccess={handlePaymentSuccess}
+        />
+      )}
     </div>
   );
 };
