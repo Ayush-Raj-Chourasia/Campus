@@ -76,7 +76,16 @@ export const HeroSection = () => {
                 Get Started Free
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </Button>
-              <Button variant="hero-outline" size="xl">
+              <Button 
+                variant="hero-outline" 
+                size="xl"
+                onClick={() => {
+                  const element = document.querySelector('#how-it-works');
+                  if (element) {
+                    element.scrollIntoView({ behavior: "smooth" });
+                  }
+                }}
+              >
                 Watch Demo
               </Button>
             </div>

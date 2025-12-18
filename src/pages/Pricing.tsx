@@ -3,6 +3,7 @@ import { Footer } from "@/components/landing/Footer";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 const pricingPlans = [
   {
@@ -36,6 +37,8 @@ const fees = [
 ];
 
 const Pricing = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -76,7 +79,11 @@ const Pricing = () => {
                 ))}
               </ul>
 
-              <Button className="w-full" size="lg">
+              <Button 
+                className="w-full" 
+                size="lg"
+                onClick={() => navigate("/signup")}
+              >
                 {pricingPlans[0].cta}
               </Button>
             </motion.div>

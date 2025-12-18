@@ -36,10 +36,10 @@ const footerLinks = {
 };
 
 const socialLinks = [
-  { icon: Twitter, href: "#", label: "Twitter" },
-  { icon: Instagram, href: "#", label: "Instagram" },
-  { icon: Linkedin, href: "#", label: "LinkedIn" },
-  { icon: Mail, href: "#", label: "Email" },
+  { icon: Twitter, href: "https://twitter.com/campusx_demo", label: "Twitter", isExternal: true },
+  { icon: Instagram, href: "https://www.instagram.com/campusx_demo", label: "Instagram", isExternal: true },
+  { icon: Linkedin, href: "https://www.linkedin.com/company/campusx-demo", label: "LinkedIn", isExternal: true },
+  { icon: Mail, href: "mailto:support@campusx.com", label: "Email", isExternal: false },
 ];
 
 export const Footer = () => {
@@ -60,8 +60,9 @@ export const Footer = () => {
                 <a
                   key={social.label}
                   href={social.href}
-                  className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center hover:bg-secondary/20 transition-colors"
+                  className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center hover:bg-secondary/20 transition-colors cursor-pointer"
                   aria-label={social.label}
+                  {...(social.isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 >
                   <social.icon className="w-4 h-4 text-muted-foreground" />
                 </a>
@@ -108,7 +109,7 @@ export const Footer = () => {
         {/* Bottom Bar */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-border">
           <p className="text-sm text-muted-foreground">
-            © 2024 CampusX. All rights reserved.
+            © 2025 CampusX. All rights reserved.
           </p>
           <p className="flex items-center gap-1 text-sm text-muted-foreground">
             Made with <Heart className="w-4 h-4 text-destructive fill-destructive" /> for Indian Students

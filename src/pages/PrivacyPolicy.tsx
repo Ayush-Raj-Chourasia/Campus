@@ -18,7 +18,7 @@ const PrivacyPolicy = () => {
                 Privacy <span className="text-gradient">Policy</span>
               </h1>
               <p className="text-muted-foreground">
-                Last updated: December 2024
+                Last updated: December 2025
               </p>
             </motion.div>
 

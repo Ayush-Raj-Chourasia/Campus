@@ -2,12 +2,13 @@ import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/landing/Footer";
 import { motion } from "framer-motion";
 import { Calendar, User, ArrowRight } from "lucide-react";
+import { useState } from "react";
 
 const blogPosts = [
   {
     title: "How to Stay Safe While Buying on Campus",
     excerpt: "Tips and tricks to avoid common scams when buying textbooks, electronics, or other items from students.",
-    date: "Dec 15, 2024",
+    date: "Dec 15, 2025",
     author: "CampusX Team",
     category: "Safety",
     read: "5 min read",
@@ -15,7 +16,7 @@ const blogPosts = [
   {
     title: "The Rise of Campus Commerce",
     excerpt: "Why peer-to-peer trading is transforming how students buy and sell. A look at the market and future trends.",
-    date: "Dec 10, 2024",
+    date: "Dec 10, 2025",
     author: "Sarah Patel",
     category: "Trends",
     read: "7 min read",
@@ -23,7 +24,7 @@ const blogPosts = [
   {
     title: "Building Trust in Digital Marketplaces",
     excerpt: "Deep dive into how CampusX uses verification, escrow, and AI to prevent fraud at scale.",
-    date: "Dec 5, 2024",
+    date: "Dec 5, 2025",
     author: "Rahul Kumar",
     category: "Engineering",
     read: "10 min read",
@@ -31,7 +32,7 @@ const blogPosts = [
   {
     title: "Student Stories: How CampusX Changed My College Life",
     excerpt: "Real stories from students who have successfully bought and sold on CampusX without any scams.",
-    date: "Nov 28, 2024",
+    date: "Dec 18, 2025",
     author: "Community",
     category: "Stories",
     read: "4 min read",
@@ -39,6 +40,18 @@ const blogPosts = [
 ];
 
 const Blog = () => {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubscribed(true);
+    setTimeout(() => {
+      setSubscribed(false);
+      setEmail("");
+    }, 2000);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -110,6 +123,26 @@ const Blog = () => {
               <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
                 Get the latest stories, tips, and updates about campus commerce delivered to your inbox.
               </p>
+              {subscribed ? (
+                <p className="text-success font-medium">✓ Thanks for subscribing!</p>
+              ) : (
+                <form onSubmit={handleSubscribe} className="flex gap-3 max-w-sm mx-auto">
+                  <input
+                    type="email"
+                    placeholder="your.email@college.ac.in"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="flex-1 px-4 py-2 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-secondary text-sm"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    className="px-6 py-2 bg-secondary text-primary-foreground rounded-lg font-medium hover:bg-secondary/90 transition-colors cursor-pointer"
+                  >
+                    Subscribe
+                  </button>
+                </form>
+              )}
             </motion.div>
           </div>
         </section>

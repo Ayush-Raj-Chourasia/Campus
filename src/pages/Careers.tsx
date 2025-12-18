@@ -94,9 +94,12 @@ const Careers = () => {
                       </div>
                     </div>
                     <p className="text-muted-foreground mb-4">{opening.description}</p>
-                    <Button variant="outline" size="sm">
-                      Learn More
-                    </Button>
+                  <Button variant="outline" size="sm" onClick={() => {
+                    // Open job details or show coming soon
+                    alert(`${opening.role} application coming soon!`);
+                  }}>
+                    Learn More
+                  </Button>
                   </div>
                 ))}
               </div>
@@ -113,8 +116,11 @@ const Careers = () => {
               <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
                 If you're passionate about building for students, we'd love to hear from you. Send your resume and portfolio.
               </p>
-              <Button size="lg">
-                careers@campusx.co.in
+              <Button 
+                size="lg"
+                onClick={() => window.location.href = "mailto:careers@campusx.co.in"}
+              >
+                Send Resume to careers@campusx.co.in
               </Button>
             </motion.div>
           </div>

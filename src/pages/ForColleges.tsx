@@ -3,6 +3,7 @@ import { Footer } from "@/components/landing/Footer";
 import { motion } from "framer-motion";
 import { Building2, TrendingUp, ShieldAlert, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 const benefits = [
   {
@@ -28,6 +29,8 @@ const benefits = [
 ];
 
 const ForColleges = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -147,7 +150,11 @@ const ForColleges = () => {
               <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
                 Contact us to set up a college partnership and help your students trade safely.
               </p>
-              <Button size="lg" className="gap-2">
+              <Button 
+                size="lg" 
+                className="gap-2"
+                onClick={() => navigate("/contact")}
+              >
                 Contact Our Team
               </Button>
             </motion.div>
