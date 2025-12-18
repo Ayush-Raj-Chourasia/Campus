@@ -40,16 +40,6 @@ const listingSchema = new mongoose.Schema({
   images: [{
     type: String // Cloudinary URLs
   }],
-  // Number of successful transactions (completed escrows)
-  transactions: {
-    type: Number,
-    default: 0
-  },
-  // Seller response time in seconds (best / minimum)
-  responseTime: {
-    type: Number,
-    default: null
-  },
   status: {
     type: String,
     enum: ['active', 'sold', 'removed', 'pending'],

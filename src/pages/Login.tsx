@@ -51,9 +51,8 @@ const Login = () => {
         throw new Error(data.message || 'Login failed');
       }
 
-      // Merge server data with any signup data (signup is source-of-truth) and store
-      const { normalizeAndStoreUser } = await import('@/lib/auth');
-      normalizeAndStoreUser(data.data.user, sessionStorage.getItem('signupData'));
+      // Store user data and token in sessionStorage
+      sessionStorage.setItem('currentUser', JSON.stringify(data.data.user));
       sessionStorage.setItem('authToken', data.data.token);
       
       toast.success(`Welcome back, ${data.data.user.name}!`);
@@ -93,11 +92,9 @@ const Login = () => {
           className="w-full max-w-md space-y-8"
         >
           <div className="text-center">
-            {(() => { const dest = typeof window !== 'undefined' && sessionStorage.getItem('authToken') ? '/marketplace' : '/'; return (
-              <Link to={dest} className="inline-block mb-8">
-                <Logo size="lg" />
-              </Link>
-            )})()}
+            <Link to="/" className="inline-block mb-8">
+              <Logo size="lg" />
+            </Link>
             <h1 className="text-2xl font-display font-bold">Welcome back</h1>
             <p className="text-muted-foreground mt-2">
               Sign in to your CampusX account
