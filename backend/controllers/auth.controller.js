@@ -7,7 +7,7 @@ const bcrypt = require('bcryptjs');
 // @access  Public
 const register = async (req, res) => {
   try {
-    const { name, email, password, college } = req.body;
+    const { name, email, password, college, year, department, phone } = req.body;
 
     // Validation
     if (!name || !email || !password) {
@@ -135,6 +135,9 @@ const register = async (req, res) => {
       email: email.toLowerCase(),
       password, // Will be hashed by pre-save hook in User model
       college: college || 'Unknown College',
+      year: year || '1st Year', // Default to 1st Year if not provided
+      department: department || '',
+      phone: phone || '',
       verified: isTestAccount ? true : false, // Test account auto-verified
       trustScore: isTestAccount ? 100 : 50 // Test account gets max trust
     });
