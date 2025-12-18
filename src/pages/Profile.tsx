@@ -2,20 +2,82 @@ import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/icons/Logo";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { Shield, Moon, Sun } from "lucide-react";
+import { Shield, Moon, Sun, Loader2 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { toast } from "sonner";
 
 const Profile = () => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { t } = useTranslation();
   const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const data = sessionStorage.getItem("currentUser");
-    if (data) setUser(JSON.parse(data));
-  }, []);
+    const fetchUserProfile = async () => {
+      try {
+        const token = sessionStorage.getItem('authToken');
+        const cachedUser = sessionStorage.getItem('currentUser');
+        
+        // If no token, redirect to login
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+
+        // Try to fetch from backend API
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        
+        const response = await fetch(`${API_URL}/api/auth/profile`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          // Backend returns { success: true, data: { user: {...} } }
+          const userData = data.data.user || data.data;
+          setUser(userData);
+          // Update cached user data
+          sessionStorage.setItem('currentUser', JSON.stringify(userData));
+        } else {
+          // Fallback to cached data if API fails
+          if (cachedUser) {
+            setUser(JSON.parse(cachedUser));
+            toast.info('Showing cached profile data');
+          } else {
+            throw new Error('Failed to load profile');
+          }
+        }
+      } catch (error) {
+        console.error('Profile fetch error:', error);
+        // Try to use cached data
+        const cachedUser = sessionStorage.getItem('currentUser');
+        if (cachedUser) {
+          setUser(JSON.parse(cachedUser));
+        } else {
+          toast.error('Failed to load profile');
+          navigate('/login');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserProfile();
+  }, [navigate]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -30,18 +92,48 @@ const Profile = () => {
       <div className="container mx-auto px-4 py-6">
         <div className="max-w-xl mx-auto bg-card p-6 rounded-xl border border-border">
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center text-xl font-semibold">{user.fullName?.charAt(0)}</div>
-            <div>
-              <h2 className="text-2xl font-semibold">{user.fullName}</h2>
-              <p className="text-sm text-muted-foreground">{user.collegeEmail}</p>
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-xl font-semibold text-white">
+              {user.fullName?.charAt(0) || user.name?.charAt(0) || user.collegeEmail?.charAt(0)}
+            </div>
+            <div className="flex-1">
+              <h2 className="text-2xl font-semibold">{user.fullName || user.name}</h2>
+              <p className="text-sm text-muted-foreground">{user.collegeEmail || user.email}</p>
+              {user.verified && (
+                <div className="mt-1 inline-flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
+                  <Shield className="w-3 h-3" />
+                  <span>Verified</span>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="mt-6 space-y-3">
-            <p><strong>Phone:</strong> {user.phoneNumber || "-"}</p>
-            <p><strong>College:</strong> {user.collegeEmail?.split("@")[1] || "-"}</p>
-            {user.branch && <p><strong>Branch:</strong> {user.branch}</p>}
-            {user.year && <p><strong>Year:</strong> {user.year}</p>}
+          <div className="mt-6 space-y-3 text-sm">
+            <div className="flex justify-between py-2 border-b border-border">
+              <span className="text-muted-foreground">Phone:</span>
+              <span className="font-medium">{user.phoneNumber || user.phone || "-"}</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-border">
+              <span className="text-muted-foreground">College:</span>
+              <span className="font-medium">{user.college || user.collegeEmail?.split("@")[1] || "-"}</span>
+            </div>
+            {user.branch && (
+              <div className="flex justify-between py-2 border-b border-border">
+                <span className="text-muted-foreground">Branch:</span>
+                <span className="font-medium">{user.branch}</span>
+              </div>
+            )}
+            {user.year && (
+              <div className="flex justify-between py-2 border-b border-border">
+                <span className="text-muted-foreground">Year:</span>
+                <span className="font-medium">{user.year}</span>
+              </div>
+            )}
+            {user.trustScore !== undefined && (
+              <div className="flex justify-between py-2 border-b border-border">
+                <span className="text-muted-foreground">Trust Score:</span>
+                <span className="font-semibold text-primary">{user.trustScore}/100</span>
+              </div>
+            )}
           </div>
 
           <div className="mt-6 flex gap-2">
