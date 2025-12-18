@@ -49,7 +49,11 @@ export const Footer = () => {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-12">
           {/* Logo & Description */}
           <div className="col-span-2 md:col-span-1">
-            <Logo size="md" />
+            {(() => { const dest = typeof window !== 'undefined' && sessionStorage.getItem('authToken') ? '/marketplace' : '/'; return (
+              <Link to={dest} className="inline-block">
+                <Logo size="md" />
+              </Link>
+            )})()}
             <p className="mt-4 text-sm text-muted-foreground">
               India's first verified campus-only marketplace. 
               Safe, secure, and scam-free trading for students.

@@ -6,6 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { 
   Lock, 
   ArrowRight, 
@@ -28,6 +35,8 @@ const Signup = () => {
   const [collegeName, setCollegeName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [collegeEmail, setCollegeEmail] = useState("");
+  const [branch, setBranch] = useState("");
+  const [year, setYear] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -37,16 +46,18 @@ const Signup = () => {
   // Validation state
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Prefill from sessionStorage when coming back from change-email
+  // Prefill from sessionStorage when coming back from change-email or after resend
   useEffect(() => {
     const dataRaw = sessionStorage.getItem("signupData");
     if (!dataRaw) return;
     try {
       const data = JSON.parse(dataRaw);
-      if (data.fullName) setFullName(data.fullName);
-      if (data.collegeName) setCollegeName(data.collegeName);
-      if (data.collegeEmail) setCollegeEmail(data.collegeEmail);
+      if (data.name) setFullName(data.name);
+      if (data.college) setCollegeName(data.college);
+      if (data.email) setCollegeEmail(data.email);
       if (data.phoneNumber) setPhoneNumber(data.phoneNumber);
+      if (data.branch) setBranch(data.branch);
+      if (data.year) setYear(data.year);
     } catch (err) {
       // ignore
     }
@@ -167,6 +178,9 @@ const Signup = () => {
         email: collegeEmail,
         name: fullName,
         college: collegeName,
+        phoneNumber,
+        branch,
+        year,
         // For development: backend returns OTP in response (remove in production)
         otp: data.data?.otp
       }));
@@ -200,9 +214,11 @@ const Signup = () => {
           className="w-full max-w-md space-y-6"
         >
           <div className="text-center">
-            <Link to="/" className="inline-block mb-6">
-              <Logo size="lg" />
-            </Link>
+            {(() => { const dest = typeof window !== 'undefined' && sessionStorage.getItem('authToken') ? '/marketplace' : '/'; return (
+              <Link to={dest} className="inline-block mb-6">
+                <Logo size="lg" />
+              </Link>
+            )})()}
             <h1 className="text-3xl font-display font-bold">Create your account</h1>
             <p className="text-muted-foreground mt-2">
               Join CampusX - The verified student marketplace
@@ -300,6 +316,43 @@ const Signup = () => {
                   {phoneNumber.length}/10 digits
                 </p>
               )}
+            </div>
+
+            {/* Branch */}
+            <div className="space-y-2">
+              <Label>Branch *</Label>
+              <Select value={branch} onValueChange={setBranch}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select your branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="CSE">Computer Science & Engineering</SelectItem>
+                  <SelectItem value="ECE">Electronics & Communication</SelectItem>
+                  <SelectItem value="ME">Mechanical Engineering</SelectItem>
+                  <SelectItem value="CE">Civil Engineering</SelectItem>
+                  <SelectItem value="EE">Electrical Engineering</SelectItem>
+                  <SelectItem value="ChE">Chemical Engineering</SelectItem>
+                  <SelectItem value="BT">Biotechnology</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Year */}
+            <div className="space-y-2">
+              <Label>Year *</Label>
+              <Select value={year} onValueChange={setYear}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select your year" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1st">1st Year</SelectItem>
+                  <SelectItem value="2nd">2nd Year</SelectItem>
+                  <SelectItem value="3rd">3rd Year</SelectItem>
+                  <SelectItem value="4th">Final Year</SelectItem>
+                  <SelectItem value="Graduate">Graduate</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Create Password */}

@@ -173,7 +173,16 @@ const Sell = () => {
         throw new Error(data.message || 'Failed to create listing');
       }
 
-      // Success! Navigate to marketplace
+      // Success! Merge returned listing into store so UI updates immediately
+      if (data?.data) {
+        const prepend = (await import('@/stores/listingsStore')).useListingsStore.getState().prependListing;
+        try {
+          prepend(data.data as any);
+        } catch (e) {
+          // ignore
+        }
+      }
+
       toast.success("✅ Item listed successfully!");
       navigate("/marketplace");
       
