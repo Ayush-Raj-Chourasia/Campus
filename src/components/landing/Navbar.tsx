@@ -46,17 +46,9 @@ export const Navbar = () => {
       <div className="mx-4 mt-4">
         <nav className="container mx-auto px-4 py-3 rounded-2xl glass-card">
           <div className="flex items-center justify-between">
-            {/* Logo navigates to Marketplace when authenticated, otherwise Home */}
-            <button
-              onClick={() => {
-                const isAuthed = typeof window !== 'undefined' && !!sessionStorage.getItem('authToken');
-                navigate(isAuthed ? '/marketplace' : '/');
-              }}
-              aria-label="Go to home"
-              className="inline-flex items-center"
-            >
+            <Link to="/">
               <Logo size="md" />
-            </button>
+            </Link>
 
             {/* Desktop Nav */}
             <div className="hidden md:flex items-center gap-8">
@@ -81,27 +73,19 @@ export const Navbar = () => {
               ))}
             </div>
 
-            {/* Desktop CTA - hide signup/login when already authenticated */}
+            {/* Desktop CTA */}
             <div className="hidden md:flex items-center gap-3">
-              {typeof window !== 'undefined' && sessionStorage.getItem('authToken') ? (
-                <Link to="/profile">
-                  <Button variant="ghost" size="sm">Profile</Button>
-                </Link>
-              ) : (
-                <>
-                  <Link to="/login">
-                    <Button variant="ghost" size="sm">
-                      Log In
-                    </Button>
-                  </Link>
-                  <Link to="/signup">
-                    <Button variant="default" size="sm" className="gap-2">
-                      <Shield className="w-4 h-4" />
-                      Sign Up Free
-                    </Button>
-                  </Link>
-                </>
-              )}
+              <Link to="/login">
+                <Button variant="ghost" size="sm">
+                  Log In
+                </Button>
+              </Link>
+              <Link to="/signup">
+                <Button variant="default" size="sm" className="gap-2">
+                  <Shield className="w-4 h-4" />
+                  Sign Up Free
+                </Button>
+              </Link>
             </div>
 
             {/* Mobile Menu Button */}

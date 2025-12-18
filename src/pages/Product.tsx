@@ -37,78 +37,50 @@ const Product = () => {
   const listing = useListingsStore((state) => state.getListingById(productId));
   const escrowStates = useListingsStore((state) => state.escrowStates);
   const setEscrowState = useListingsStore((state) => state.setEscrowState);
-  const updateListing = useListingsStore((state) => (state as any).updateListing);
-
+  const incrementViews = useListingsStore((state) => state.incrementViews);
+  
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showUPIPayment, setShowUPIPayment] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [product, setProduct] = useState<any | null>(null);
 
   const currentEscrowState = escrowStates[productId] || "NONE";
 
-  // Fetch product details from backend to ensure real-time data
+  // Increment views when product page loads
   useEffect(() => {
-    const fetchProduct = async () => {
-      setIsLoading(true);
-      try {
-        const token = sessionStorage.getItem('authToken');
-        if (!token) {
-          toast.error('Please login to view product');
-          navigate('/login');
-          return;
-        }
-        const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
-        const res = await fetch(`${API_URL}/api/listings/${productId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+    if (listing) {
+      incrementViews(productId);
+    }
+  }, [productId, listing, incrementViews]);
 
-        if (res.status === 401) {
-          toast.error('Session expired. Please login again.');
-          navigate('/login');
-          return;
-        }
+  // Fallback product data if not found in store
+  const product = listing || {
+    id: productId,
+    title: "MacBook Air M1 2020",
+    description: "Selling my MacBook Air M1 as I'm upgrading to the new M3 model. The laptop is in excellent condition with no scratches or dents. Battery health is at 92%. Comes with original charger and box. Perfect for coding, design work, or everyday use. Great for any CS/IT student.",
+    price: 55000,
+    originalPrice: 92900,
+    condition: "Good",
+    seller: "Priya M.",
+    image: "💻",
+    rating: 5.0,
+    reviews: 12,
+    verified: true,
+    category: "electronics",
+  };
 
-        if (!res.ok) {
-          // Fallback to store listing if available
-          if (listing) {
-            setProduct(listing);
-          } else {
-            toast.error('Product not found');
-            navigate('/marketplace');
-          }
-          return;
-        }
-
-        const data = await res.json();
-        if (data.success && data.data) {
-          setProduct(data.data);
-          // Update local store with fresh data
-          updateListing(data.data as any);
-        }
-      } catch (err) {
-        console.error('Fetch product error:', err);
-        if (listing) setProduct(listing);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchProduct();
-  }, [productId, listing, navigate, updateListing]);
   const sellerInfo = {
-    name: product?.seller,
-    avatar: product?.sellerProfilePicture || (product?.seller ? product.seller.charAt(0) : '?'),
-    college: product?.college || "",
-    year: product?.sellerYear || "",
-    department: product?.sellerDepartment || "",
-    rating: product?.trustScore || 0,
-    reviews: product?.reviews || 0,
-    transactions: product?.transactions || 0,
-    memberSince: product?.sellerCreatedAt ? formatMemberSince(new Date(product.sellerCreatedAt)) : "",
-    responseTime: product?.responseTime ? formatResponseTime(product.responseTime) : "",
-    verified: product?.verified,
+    name: product.seller,
+    avatar: product.seller.charAt(0),
+    college: product.college || "IIT Delhi",
+    year: product.year || "4th Year",
+    department: "Computer Science",
+    rating: product.rating,
+    reviews: product.reviews,
+    transactions: product.transactions || 0,
+    memberSince: product.memberSince ? formatMemberSince(product.memberSince) : "Aug 2024",
+    responseTime: product.responseTime ? formatResponseTime(product.responseTime) : "< 1 hour",
+    verified: product.verified,
   };
 
   const aiPricingAnalysis = {
@@ -125,47 +97,20 @@ const Product = () => {
 
   const handlePaymentSuccess = async () => {
     setIsProcessing(true);
-
-    try {
-      const token = sessionStorage.getItem('authToken');
-      if (!token) {
-        toast.error('Please login to proceed with payment');
-        return;
-      }
-
-      // Call backend to create escrow
-      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
-      const res = await fetch(`${API_URL}/api/escrow`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ listingId: product.id, amount: product.price })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Failed to create escrow');
-      }
-
-      // Update local escrow state machine to stay in sync
-      setEscrowState(productId, 'INITIATED');
-      toast.success('Payment secured in escrow! Awaiting delivery.');
-
-      // Transition to ESCROW_HOLD
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      setEscrowState(productId, 'ESCROW_HOLD');
-
-      // Simulate seller marking delivered after a short wait
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      setEscrowState(productId, 'DELIVERED');
-      toast.info('Seller marked as delivered. Please confirm receipt.');
-
-      setShowUPIPayment(false);
-    } catch (err: any) {
-      console.error('Payment success handler error:', err);
-      toast.error(err.message || 'Payment flow failed');
-    } finally {
-      setIsProcessing(false);
-    }
+    
+    // Simulate escrow flow after successful payment
+    setEscrowState(productId, "INITIATED");
+    
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    setEscrowState(productId, "ESCROW_HOLD");
+    toast.success("Payment secured in escrow! Awaiting delivery.");
+    
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    setEscrowState(productId, "DELIVERED");
+    toast.info("Seller marked as delivered. Please confirm receipt.");
+    
+    setIsProcessing(false);
+    setShowUPIPayment(false);
   };
 
   const handleConfirmDelivery = async () => {
@@ -230,37 +175,35 @@ const Product = () => {
           >
             {/* Main Image */}
             <div className="aspect-square rounded-2xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center relative overflow-hidden">
-              {product?.images && product.images.length > 0 ? (
-                <img src={product.images[selectedImage]} alt={product.title} className="w-full h-full object-cover" />
+              {typeof product.image === 'string' && product.image.startsWith('data:image') ? (
+                <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">No images uploaded for this listing</div>
+                <span className="text-9xl">{product.image}</span>
               )}
-
+              
               {/* Badges */}
               <div className="absolute top-4 left-4 flex flex-col gap-2">
                 <div className="escrow-secured">
                   <Shield className="w-4 h-4" />
                   Escrow Protected
                 </div>
-                {product?.price && product?.originalPrice && (
-                  <div className="px-3 py-1.5 rounded-lg bg-destructive text-destructive-foreground text-sm font-bold">
-                    {Math.round((1 - product.price / product.originalPrice) * 100)}% OFF
-                  </div>
-                )}
+                <div className="px-3 py-1.5 rounded-lg bg-destructive text-destructive-foreground text-sm font-bold">
+                  {Math.round((1 - product.price / product.originalPrice) * 100)}% OFF
+                </div>
               </div>
             </div>
 
             {/* Thumbnails */}
             <div className="flex gap-3">
-              {(product?.images || []).map((img: string, i: number) => (
+              {[product.image, "📱", "🔌"].map((img, i) => (
                 <button
                   key={i}
                   onClick={() => setSelectedImage(i)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden bg-muted flex items-center justify-center transition-all ${
+                  className={`w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl transition-all ${
                     selectedImage === i ? "ring-2 ring-secondary ring-offset-2" : ""
                   }`}
                 >
-                  <img src={img} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-cover" />
+                  {img}
                 </button>
               ))}
             </div>
@@ -327,10 +270,10 @@ const Product = () => {
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Clock className="w-4 h-4" />
-                {product?.createdAt ? new Date(product.createdAt).toLocaleString() : ""}
+                2 days ago
               </span>
-              <span>{product?.views ? `${product.views} views` : "0 views"}</span>
-              <span>{product?.wishlists ? `${product.wishlists} wishlisted` : "0 wishlisted"}</span>
+              <span>234 views</span>
+              <span>18 wishlisted</span>
             </div>
 
             {/* Description */}

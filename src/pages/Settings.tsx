@@ -16,7 +16,6 @@ import {
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/hooks/useTranslation";
-import { clearSession } from "@/lib/auth";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -108,14 +107,12 @@ const Settings = () => {
   };
 
   const handleLogoutAllDevices = () => {
-    clearSession();
     toast.success("Logged out from all devices");
-    navigate('/');
   };
 
   const handleLogout = () => {
-    clearSession();
-    navigate('/');
+    sessionStorage.removeItem("currentUser");
+    navigate("/login");
     toast.success("Logged out successfully");
   };
 

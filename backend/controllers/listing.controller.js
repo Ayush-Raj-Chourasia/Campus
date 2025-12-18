@@ -1,6 +1,5 @@
 const Listing = require('../models/Listing');
 const User = require('../models/User');
-const { uploadImage } = require('../config/cloudinary');
 
 // @desc    Get all listings (filtered by user's college)
 // @route   GET /api/listings
@@ -61,14 +60,10 @@ const getListings = async (req, res) => {
       originalPrice: listing.originalPrice,
       condition: listing.condition,
       category: listing.category,
-      image: listing.images && listing.images.length > 0 ? listing.images[0] : null,
+      image: listing.images && listing.images.length > 0 ? listing.images[0] : '📦',
       images: listing.images || [],
       seller: listing.seller.name,
       sellerId: listing.seller._id,
-      sellerDepartment: listing.seller.department || null,
-      sellerYear: listing.seller.year || null,
-      sellerProfilePicture: listing.seller.profilePicture || null,
-      sellerCreatedAt: listing.seller.createdAt,
       college: listing.seller.college,
       verified: listing.seller.verified,
       trustScore: listing.seller.trustScore,
@@ -76,8 +71,6 @@ const getListings = async (req, res) => {
       wishlist: listing.wishlists.includes(req.user.id),
       status: listing.status,
       views: listing.views || 0,
-      transactions: listing.transactions || 0,
-      responseTime: listing.responseTime || null,
       createdAt: listing.createdAt,
       updatedAt: listing.updatedAt
     }));
@@ -134,14 +127,10 @@ const getListingById = async (req, res) => {
       originalPrice: listing.originalPrice,
       condition: listing.condition,
       category: listing.category,
-      image: listing.images && listing.images.length > 0 ? listing.images[0] : null,
+      image: listing.images && listing.images.length > 0 ? listing.images[0] : '📦',
       images: listing.images || [],
       seller: listing.seller.name,
       sellerId: listing.seller._id,
-      sellerDepartment: listing.seller.department || null,
-      sellerYear: listing.seller.year || null,
-      sellerProfilePicture: listing.seller.profilePicture || null,
-      sellerCreatedAt: listing.seller.createdAt,
       college: listing.seller.college,
       verified: listing.seller.verified,
       trustScore: listing.seller.trustScore,
@@ -149,8 +138,6 @@ const getListingById = async (req, res) => {
       wishlist: listing.wishlists.includes(req.user.id),
       status: listing.status,
       views: listing.views,
-      transactions: listing.transactions || 0,
-      responseTime: listing.responseTime || null,
       createdAt: listing.createdAt,
       updatedAt: listing.updatedAt,
       location: listing.location,
@@ -212,24 +199,6 @@ const createListing = async (req, res) => {
       });
     }
 
-    // If images contain base64 data, upload them to Cloudinary first
-    const resolvedImages = [];
-    if (Array.isArray(images)) {
-      for (const img of images) {
-        if (typeof img === 'string' && img.startsWith('data:')) {
-          // upload to cloudinary
-          try {
-            const url = await uploadImage(img);
-            resolvedImages.push(url);
-          } catch (err) {
-            console.error('Image upload failed:', err);
-          }
-        } else if (typeof img === 'string') {
-          resolvedImages.push(img);
-        }
-      }
-    }
-
     // Create listing
     const listing = await Listing.create({
       seller: req.user.id,
@@ -239,7 +208,7 @@ const createListing = async (req, res) => {
       originalPrice: parseFloat(originalPrice),
       condition,
       category,
-      images: resolvedImages,
+      images: images || [],
       location: location || {},
       tags: tags || [],
       status: 'active'
@@ -308,34 +277,17 @@ const updateListing = async (req, res) => {
       });
     }
 
-    // Update fields - handle image uploads if present
+    // Update fields
     const updateFields = [
       'title', 'description', 'price', 'originalPrice', 
       'condition', 'category', 'images', 'location', 'tags', 'status'
     ];
 
-    for (const field of updateFields) {
+    updateFields.forEach(field => {
       if (req.body[field] !== undefined) {
-        if (field === 'images' && Array.isArray(req.body.images)) {
-          const resolvedImages = [];
-          for (const img of req.body.images) {
-            if (typeof img === 'string' && img.startsWith('data:')) {
-              try {
-                const url = await uploadImage(img);
-                resolvedImages.push(url);
-              } catch (err) {
-                console.error('Image upload failed during update:', err);
-              }
-            } else if (typeof img === 'string') {
-              resolvedImages.push(img);
-            }
-          }
-          listing.images = resolvedImages;
-        } else {
-          listing[field] = req.body[field];
-        }
+        listing[field] = req.body[field];
       }
-    }
+    });
 
     await listing.save();
     await listing.populate('seller', 'name email college verified trustScore');
