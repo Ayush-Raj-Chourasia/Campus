@@ -32,9 +32,11 @@ export type EscrowState = 'NONE' | 'INITIATED' | 'ESCROW_HOLD' | 'DELIVERED' | '
 interface ListingsState {
   listings: Listing[];
   escrowStates: Record<number, EscrowState>;
+  setListings: (listings: Listing[]) => void;
   addListing: (listing: Omit<Listing, 'id' | 'createdAt'>) => void;
   setEscrowState: (listingId: number, state: EscrowState) => void;
   getListingById: (id: number) => Listing | undefined;
+  incrementViews: (id: number) => void;
 }
 
 const initialListings: Listing[] = [
@@ -193,6 +195,8 @@ const initialListings: Listing[] = [
 export const useListingsStore = create<ListingsState>((set, get) => ({
   listings: initialListings,
   escrowStates: {},
+  
+  setListings: (listings) => set({ listings }),
   
   addListing: (listing) => set((state) => ({
     listings: [

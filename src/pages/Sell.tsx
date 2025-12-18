@@ -138,47 +138,51 @@ const Sell = () => {
     
     setIsSubmitting(true);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const categoryObj = categories.find(c => c.id === formData.category);
-    
-    const currentUser = typeof window !== 'undefined' && sessionStorage.getItem('currentUser') ? JSON.parse(sessionStorage.getItem('currentUser')!) : null;
-
-    addListing({
-      title: formData.title,
-      description: formData.description,
-      price: parseFloat(formData.price),
-      originalPrice: parseFloat(formData.originalPrice),
-      condition: formData.condition,
-      category: formData.category,
-      image: uploadedImages.length > 0 ? uploadedImages[0] : (categoryObj?.emoji || "📦"),
-      seller: currentUser ? currentUser.fullName : 'You',
-      sellerId: currentUser ? (currentUser.id || 999) : 999,
-      college: "IIT Delhi",
-      year: "Student",
-      rating: 5.0,
-      reviews: 0,
-      verified: true,
-      escrow: true,
-      wishlist: false,
-    });
-    
-    setIsSubmitting(false);
-    toast.success("Item listed successfully!");
     try {
-      const note = {
-        id: Date.now(),
-        title: "New item posted in Marketplace",
-        message: formData.title,
-        time: "just now",
-        unread: true,
-      };
-      const stored = JSON.parse(sessionStorage.getItem('notifications') || '[]');
-      stored.unshift(note);
-      sessionStorage.setItem('notifications', JSON.stringify(stored));
-    } catch (e) {}
-    navigate("/marketplace");
+      // Get auth token
+      const token = sessionStorage.getItem('authToken');
+      if (!token) {
+        toast.error('Please login to create a listing');
+        navigate('/login');
+        return;
+      }
+
+      // Call real backend API
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/listings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: formData.title,
+          description: formData.description,
+          price: parseFloat(formData.price),
+          originalPrice: parseFloat(formData.originalPrice),
+          condition: formData.condition,
+          category: formData.category,
+          images: uploadedImages.length > 0 ? uploadedImages : []
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to create listing');
+      }
+
+      // Success! Navigate to marketplace
+      toast.success("✅ Item listed successfully!");
+      navigate("/marketplace");
+      
+    } catch (error: any) {
+      console.error('Create listing error:', error);
+      toast.error(error.message || 'Failed to create listing. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

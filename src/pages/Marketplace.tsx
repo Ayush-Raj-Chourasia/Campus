@@ -71,13 +71,80 @@ const notifications = [
 const Marketplace = () => {
   const navigate = useNavigate();
   const listings = useListingsStore((state) => state.listings);
+  const setListings = useListingsStore((state) => state.setListings);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [wishlistedItems, setWishlistedItems] = useState<number[]>([2, 6]);
+  const [isLoading, setIsLoading] = useState(true);
   // Persist favorites per user session
   const currentUser = typeof window !== 'undefined' && sessionStorage.getItem('currentUser')
     ? JSON.parse(sessionStorage.getItem('currentUser')!)
     : null;
+
+  // Fetch listings from backend on mount
+  useEffect(() => {
+    const fetchListings = async () => {
+      try {
+        const token = sessionStorage.getItem('authToken');
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+
+        const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+        
+        const response = await fetch(`${API_URL}/api/listings`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (response.status === 401) {
+          toast.error('Session expired. Please login again.');
+          navigate('/login');
+          return;
+        }
+
+        const data = await response.json();
+        
+        if (data.success) {
+          // Convert backend format to frontend format
+          const formattedListings = data.data.map((item: any) => ({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            price: item.price,
+            originalPrice: item.originalPrice,
+            condition: item.condition,
+            category: item.category,
+            image: item.image,
+            images: item.images || [],
+            seller: item.seller,
+            sellerId: item.sellerId,
+            college: item.college,
+            verified: item.verified,
+            trustScore: item.trustScore,
+            escrow: item.escrow,
+            wishlist: item.wishlist,
+            status: item.status,
+            views: item.views,
+            year: 'Student',
+            rating: item.trustScore / 20, // Convert trustScore to rating
+            reviews: 0,
+            createdAt: new Date(item.createdAt)
+          }));
+          setListings(formattedListings);
+        }
+      } catch (error) {
+        console.error('Fetch listings error:', error);
+        toast.error('Failed to load listings');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchListings();
+  }, [navigate, setListings]);
 
   // initialize wishlisted from session
   useEffect(() => {
@@ -102,16 +169,40 @@ const Marketplace = () => {
     }
   });
 
-  const toggleWishlist = (id: number) => {
-    setWishlistedItems(prev => {
-      const next = prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id];
-      try {
-        const key = currentUser ? `favorites_${currentUser.collegeEmail}` : 'favorites_guest';
-        sessionStorage.setItem(key, JSON.stringify(next));
-      } catch (e) {}
-      toast.success(prev.includes(id) ? "Removed from wishlist" : "Added to wishlist");
-      return next;
-    });
+  const toggleWishlist = async (id: number) => {
+    try {
+      const token = sessionStorage.getItem('authToken');
+      if (!token) {
+        toast.error('Please login to manage wishlist');
+        return;
+      }
+
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+      
+      const response = await fetch(`${API_URL}/api/listings/${id}/wishlist`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setWishlistedItems(prev => {
+          const next = prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id];
+          try {
+            const key = currentUser ? `favorites_${currentUser.collegeEmail}` : 'favorites_guest';
+            sessionStorage.setItem(key, JSON.stringify(next));
+          } catch (e) {}
+          return next;
+        });
+        toast.success(data.message);
+      }
+    } catch (error) {
+      console.error('Wishlist error:', error);
+      toast.error('Failed to update wishlist');
+    }
   };
 
   const markAllRead = () => {
@@ -507,7 +598,14 @@ const Marketplace = () => {
         )}
 
         {/* Listings Grid */}
-        {filteredListings.length === 0 ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-center">
+              <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+              <p className="text-muted-foreground">Loading listings from your college...</p>
+            </div>
+          </div>
+        ) : filteredListings.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-muted-foreground text-lg">No items found matching your criteria</p>
             <Button variant="secondary" className="mt-4" onClick={clearFilters}>
