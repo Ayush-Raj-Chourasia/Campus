@@ -68,28 +68,22 @@ async function seedListings() {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('✅ Connected to MongoDB');
 
-    // Find a verified user to be the seller
-    const seller = await User.findOne({ verified: true }).sort({ createdAt: 1 });
+    // Find testuser1@soa.ac.in user to be the seller
+    const seller = await User.findOne({ email: 'testuser1@soa.ac.in' });
     
     if (!seller) {
-      console.log('❌ No verified users found. Please create a user account first.');
+      console.log('❌ User testuser1@soa.ac.in not found.');
+      console.log('ℹ️  Available users:');
+      const users = await User.find({}, 'name email college').limit(5);
+      users.forEach(u => console.log(`  - ${u.name} (${u.email}) - ${u.college}`));
       process.exit(1);
     }
 
     console.log(`📦 Using seller: ${seller.name} (${seller.email})`);
 
-    // Clear existing listings (optional - comment out if you want to keep existing ones)
-    // await Listing.deleteMany({});
-    // console.log('🗑️  Cleared existing listings');
-
-    // Check if listings already exist
-    const existingCount = await Listing.countDocuments({ seller: seller._id });
-    
-    if (existingCount > 0) {
-      console.log(`ℹ️  Found ${existingCount} existing listings for this seller`);
-      console.log('ℹ️  Skipping seed to avoid duplicates');
-      process.exit(0);
-    }
+    // Clear existing listings for this seller
+    const deleted = await Listing.deleteMany({ seller: seller._id });
+    console.log(`🗑️  Cleared ${deleted.deletedCount} existing listings for this seller`);
 
     // Create listings
     const listingsToCreate = sampleListings.map(listing => ({
