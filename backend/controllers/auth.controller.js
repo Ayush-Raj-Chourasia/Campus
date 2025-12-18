@@ -12,121 +12,121 @@ const register = async (req, res) => {
 
     // Validation
     if (!name || !email || !password) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Please provide name, email and password' 
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email and password'
       });
     }
 
     // Check if user already exists
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'User with this email already exists' 
+      return res.status(400).json({
+        success: false,
+        message: 'User with this email already exists'
       });
     }
 
     // TEST BYPASS: Auto-verify test accounts for testing/demo purposes
     const isTestAccount = email.toLowerCase() === 'tester@campusx.test' || email.toLowerCase() === 'test@soa.ac.in';
-    
+
     // Validate college email (expanded list for testing & production)
     const validDomains = [
       // Original domains
       'iitbbs.ac.in', 'nitrkl.ac.in', 'kiit.ac.in', 'soa.ac.in', 'iitg.ac.in', 'op.iitg.ac.in', 'silicon.ac.in',
-      
+
       // IITs
       'iitb.ac.in', 'iitd.ac.in', 'iitm.ac.in', 'iitk.ac.in', 'iitr.ac.in', 'iitp.ac.in',
       'iiti.ac.in', 'iitgn.ac.in', 'iitj.ac.in', 'iitmandi.ac.in', 'iitbhilai.ac.in',
       'iitgoa.ac.in', 'iitdh.ac.in', 'iitpkd.ac.in', 'iittp.ac.in', 'iitbhu.ac.in',
-      
+
       // NITs
       'nitw.ac.in', 'nitt.edu', 'nitk.ac.in', 'nitc.ac.in', 'nits.ac.in', 'nitap.ac.in',
       'nituk.ac.in', 'nitmanipur.ac.in', 'nitmz.ac.in', 'nitsikkim.ac.in', 'nitnagaland.ac.in',
       'nitdgp.ac.in', 'nitjsr.ac.in', 'nitrr.ac.in', 'nitmeghalaya.in',
-      
+
       // IIITs
       'iiita.ac.in', 'iiitb.ac.in', 'iiith.ac.in', 'iiitdm.ac.in', 'iiitn.ac.in',
       'iiits.ac.in', 'iiitkottayam.ac.in', 'iiitbhopal.ac.in', 'iiit-bh.ac.in',
-      
+
       // IIMs
       'iimahd.ac.in', 'iimb.ac.in', 'iiml.ac.in', 'iimc.ac.in', 'iimk.ac.in',
       'iimi.ac.in', 'iimranchi.ac.in', 'iimraipur.ac.in', 'iimsambalpur.ac.in',
       'iimshillong.ac.in', 'iimudaipur.ac.in', 'iimt.ac.in',
-      
+
       // IISERs
       'iiserkol.ac.in', 'iisermohali.ac.in', 'iiserpune.ac.in', 'iisertvm.ac.in',
       'iiserbhopal.ac.in', 'iisertirupati.ac.in', 'iiserberhampur.ac.in', 'iiserbpr.ac.in',
-      
+
       // Central Universities
       'du.ac.in', 'jnu.ac.in', 'amu.ac.in', 'jamiahamdard.edu', 'visvabharati.ac.in',
       'hcu.ac.in', 'tezu.ernet.in', 'cuo.ac.in',
-      
+
       // Odisha Universities
       'utkaluniversity.ac.in', 'bput.ac.in', 'suniv.ac.in', 'fmuniversity.nic.in',
       'dduniversity.ac.in', 'nou.nic.in', 'uuc.ac.in', 'ouat.ac.in', 'vssut.ac.in',
       'ravenshawuniversity.ac.in', 'khallikote.ac.in', 'bamu.ac.in',
-      
+
       // Odisha Private/Deemed
       'soasuniversity.ac.in', 'cutm.ac.in', 'ximuniversity.edu.in', 'ximb.ac.in',
       'asbm.ac.in', 'cvramanglobaluniversity.ac.in', 'birlaglobaluniversity.edu.in',
       'srisriuniversity.edu.in', 'niituniversity.in',
-      
+
       // Jharkhand
       'bitmesra.ac.in', 'ranchiuniversity.ac.in', 'iitism.ac.in', 'vinobabhaveuniversity.ac.in',
       'kolhanuniversity.ac.in',
-      
+
       // West Bengal
       'iitkgp.ac.in', 'jadavpuruniversity.in', 'caluniv.ac.in', 'presiuniv.ac.in',
       'makautwb.ac.in', 'heritageit.edu', 'iem.edu.in',
-      
+
       // Bihar
       'patnauniversity.ac.in', 'lnmu.ac.in', 'tmbuniv.ac.in',
-      
+
       // Deemed/Private (High Usage)
       'bits-pilani.ac.in', 'vit.ac.in', 'srmist.edu.in', 'manipal.edu', 'amrita.edu',
       'lpu.in', 'upes.ac.in', 'mitwpu.edu.in', 'kluniversity.in', 'klef.ac.in',
       'thapar.edu', 'snu.edu.in', 'ashoka.edu.in', 'opju.ac.in', 'plaksha.edu.in',
       'sastra.edu',
-      
+
       // Engineering Universities
       'annauniv.edu', 'jntuh.ac.in', 'jntuk.edu.in', 'jntua.ac.in', 'aktu.ac.in',
-      
+
       // Research/Science
       'iisc.ac.in', 'tifr.res.in', 'niser.ac.in', 'isi.ac.in',
-      
+
       // Law Universities
       'nls.ac.in', 'nluo.ac.in', 'nludelhi.ac.in', 'nlujodhpur.ac.in',
-      
+
       // Medical
       'aiimsbhubaneswar.edu.in', 'aiims.edu', 'pgimer.edu.in', 'cmcvellore.ac.in',
-      
+
       // Design/Architecture
       'nid.edu', 'spa.ac.in',
-      
+
       // Open Universities
       'ignou.ac.in',
-      
+
       // Defence/Space
       'nda.nic.in', 'iist.ac.in',
-      
+
       // North-East
       'dibrugarhuni.ac.in', 'guwahati.ac.in', 'tripurauniv.ac.in',
-      
+
       // Odisha Colleges
       'panchayatcollege.in', 'sgckanikapada.org', 'pnautonomouscollege.in'
     ];
-    
+
     const emailDomain = email.split('@')[1]?.toLowerCase();
     const isValidCollege = isTestAccount || validDomains.some(domain => emailDomain?.includes(domain.toLowerCase()));
-    
+
     // Log for debugging (remove in production)
     console.log('Email domain check:', { emailDomain, isValidCollege, isTestAccount });
-    
+
     if (!isValidCollege) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Please use a valid college email address from supported institutions (IITs, NITs, IIITs, IIMs, etc.)' 
+      return res.status(400).json({
+        success: false,
+        message: 'Please use a valid college email address from supported institutions (IITs, NITs, IIITs, IIMs, etc.)'
       });
     }
 
@@ -233,10 +233,10 @@ const register = async (req, res) => {
 
   } catch (error) {
     console.error('Register Error:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Server error during registration',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -250,34 +250,34 @@ const login = async (req, res) => {
 
     // Validation
     if (!email || !password) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Please provide email and password' 
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide email and password'
       });
     }
 
     // Find user by email (include password for comparison)
     const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
     if (!user) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid email or password' 
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
       });
     }
 
     // Check password
     const isPasswordValid = await user.comparePassword(password);
     if (!isPasswordValid) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid email or password' 
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
       });
     }
 
     // Check if user has verified their email (OTP verification)
     if (!user.verified) {
-      return res.status(403).json({ 
-        success: false, 
+      return res.status(403).json({
+        success: false,
         message: 'Please verify your email before logging in. Check your email for the OTP.',
         requiresVerification: true,
         email: user.email
@@ -302,7 +302,10 @@ const login = async (req, res) => {
           phone: user.phone,
           department: user.department,
           year: user.year,
-          bio: user.bio
+          department: user.department,
+          year: user.year,
+          bio: user.bio,
+          theme: user.theme
         },
         token
       }
@@ -310,10 +313,10 @@ const login = async (req, res) => {
 
   } catch (error) {
     console.error('Login Error:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Server error during login',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -325,11 +328,11 @@ const getProfile = async (req, res) => {
   try {
     // req.user is set by auth middleware
     const user = await User.findById(req.user.id).select('-password');
-    
+
     if (!user) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'User not found' 
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
       });
     }
 
@@ -340,10 +343,10 @@ const getProfile = async (req, res) => {
 
   } catch (error) {
     console.error('Get Profile Error:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Server error fetching profile',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -353,13 +356,13 @@ const getProfile = async (req, res) => {
 // @access  Private
 const updateProfile = async (req, res) => {
   try {
-    const { name, bio, phone, profilePicture, department, year } = req.body;
+    const { name, bio, phone, profilePicture, department, year, theme } = req.body;
 
     const user = await User.findById(req.user.id);
     if (!user) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'User not found' 
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
       });
     }
 
@@ -370,6 +373,7 @@ const updateProfile = async (req, res) => {
     if (profilePicture) user.profilePicture = profilePicture;
     if (department) user.department = department;
     if (year) user.year = year;
+    if (theme) user.theme = theme;
 
     await user.save();
 
@@ -384,10 +388,10 @@ const updateProfile = async (req, res) => {
 
   } catch (error) {
     console.error('Update Profile Error:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Server error updating profile',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -401,9 +405,9 @@ const sendOTP = async (req, res) => {
 
     const user = await User.findOne({ email: email.toLowerCase() }).select('+otp +otpExpiry');
     if (!user) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'User not found. Please sign up first.' 
+      return res.status(404).json({
+        success: false,
+        message: 'User not found. Please sign up first.'
       });
     }
 
@@ -452,10 +456,10 @@ const sendOTP = async (req, res) => {
 
   } catch (error) {
     console.error('Send OTP Error:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Server error sending OTP',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -470,9 +474,9 @@ const verifyOTP = async (req, res) => {
     // Find user and explicitly select OTP fields (they might be excluded by default)
     const user = await User.findOne({ email: email.toLowerCase() }).select('+otp +otpExpiry');
     if (!user) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'User not found' 
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
       });
     }
 
@@ -484,30 +488,30 @@ const verifyOTP = async (req, res) => {
 
     // Check OTP expiry (10 minutes)
     if (!user.otpExpiry || user.otpExpiry < Date.now()) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'OTP has expired. Please request a new one.' 
+      return res.status(400).json({
+        success: false,
+        message: 'OTP has expired. Please request a new one.'
       });
     }
 
     // Check if OTP exists
     if (!user.otp) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'No OTP found. Please request a new one.' 
+      return res.status(400).json({
+        success: false,
+        message: 'No OTP found. Please request a new one.'
       });
     }
 
     // Verify OTP - compare as strings
     const receivedOtp = String(otp).trim();
     const storedOtp = String(user.otp).trim();
-    
+
     console.log('[OTP Verification] Comparing:', receivedOtp, '===', storedOtp, ':', receivedOtp === storedOtp);
 
     if (storedOtp !== receivedOtp) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Invalid OTP' 
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid OTP'
       });
     }
 
@@ -534,7 +538,8 @@ const verifyOTP = async (req, res) => {
           phone: user.phone,
           department: user.department,
           year: user.year,
-          bio: user.bio
+          bio: user.bio,
+          theme: user.theme
         },
         token
       }
@@ -542,10 +547,10 @@ const verifyOTP = async (req, res) => {
 
   } catch (error) {
     console.error('Verify OTP Error:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Server error verifying OTP',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -576,7 +581,7 @@ const forgotPassword = async (req, res) => {
     // Generate 6-digit reset code (like OTP)
     const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
     const crypto = require('crypto');
-    
+
     // Hash the reset code before storing
     user.resetPasswordToken = crypto.createHash('sha256').update(resetCode).digest('hex');
     user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 minutes

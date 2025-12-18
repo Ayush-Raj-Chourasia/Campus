@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Logo } from "@/components/icons/Logo";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,42 @@ const navLinks = [
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    const token = sessionStorage.getItem('authToken');
+    setIsLoggedIn(!!token);
+
+    // Listen for storage changes in case login/logout happens in another tab/component
+    const handleStorageChange = () => {
+      const token = sessionStorage.getItem('authToken');
+      setIsLoggedIn(!!token);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    // Custom event for same-tab updates
+    window.addEventListener('auth-change', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('auth-change', handleStorageChange);
+    };
+  }, []);
+
+  const handleLogout = () => {
+    sessionStorage.clear();
+    setIsLoggedIn(false);
+    navigate('/');
+    // Dispatch event to notify other components
+    window.dispatchEvent(new Event('auth-change'));
+  };
+
+  const handleLogoClick = (e: React.MouseEvent) => {
+    if (isLoggedIn) {
+      e.preventDefault();
+      navigate('/marketplace');
+    }
+  };
 
   const handleNavClick = (link: typeof navLinks[0]) => {
     if (link.isRoute) {
@@ -46,7 +82,7 @@ export const Navbar = () => {
       <div className="mx-4 mt-4">
         <nav className="container mx-auto px-4 py-3 rounded-2xl glass-card">
           <div className="flex items-center justify-between">
-            <Link to="/">
+            <Link to="/" onClick={handleLogoClick}>
               <Logo size="md" />
             </Link>
 
@@ -75,17 +111,32 @@ export const Navbar = () => {
 
             {/* Desktop CTA */}
             <div className="hidden md:flex items-center gap-3">
-              <Link to="/login">
-                <Button variant="ghost" size="sm">
-                  Log In
-                </Button>
-              </Link>
-              <Link to="/signup">
-                <Button variant="default" size="sm" className="gap-2">
-                  <Shield className="w-4 h-4" />
-                  Sign Up Free
-                </Button>
-              </Link>
+              {isLoggedIn ? (
+                <>
+                  <Link to="/marketplace">
+                    <Button variant="default" size="sm" className="gap-2">
+                      Dashboard
+                    </Button>
+                  </Link>
+                  <Button variant="ghost" size="sm" onClick={handleLogout}>
+                    Log Out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login">
+                    <Button variant="ghost" size="sm">
+                      Log In
+                    </Button>
+                  </Link>
+                  <Link to="/signup">
+                    <Button variant="default" size="sm" className="gap-2">
+                      <Shield className="w-4 h-4" />
+                      Sign Up Free
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* Mobile Menu Button */}
@@ -117,17 +168,32 @@ export const Navbar = () => {
                     </button>
                   ))}
                   <div className="pt-4 space-y-2">
-                    <Link to="/login" className="block" onClick={() => setIsOpen(false)}>
-                      <Button variant="ghost" className="w-full">
-                        Log In
-                      </Button>
-                    </Link>
-                    <Link to="/signup" className="block" onClick={() => setIsOpen(false)}>
-                      <Button variant="default" className="w-full gap-2">
-                        <Shield className="w-4 h-4" />
-                        Sign Up Free
-                      </Button>
-                    </Link>
+                    {isLoggedIn ? (
+                      <>
+                        <Link to="/marketplace" className="block" onClick={() => setIsOpen(false)}>
+                          <Button variant="default" className="w-full">
+                            Dashboard
+                          </Button>
+                        </Link>
+                        <Button variant="ghost" className="w-full" onClick={() => { handleLogout(); setIsOpen(false); }}>
+                          Log Out
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Link to="/login" className="block" onClick={() => setIsOpen(false)}>
+                          <Button variant="ghost" className="w-full">
+                            Log In
+                          </Button>
+                        </Link>
+                        <Link to="/signup" className="block" onClick={() => setIsOpen(false)}>
+                          <Button variant="default" className="w-full gap-2">
+                            <Shield className="w-4 h-4" />
+                            Sign Up Free
+                          </Button>
+                        </Link>
+                      </>
+                    )}
                   </div>
                 </div>
               </motion.div>

@@ -16,13 +16,13 @@ interface UPIPaymentModalProps {
 
 type PaymentStep = "UPI_SELECT" | "QR_DISPLAY" | "PROCESSING" | "SUCCESS" | "FAILED";
 
-export const UPIPaymentModal = ({ 
-  isOpen, 
-  onClose, 
-  amount, 
-  productTitle, 
+export const UPIPaymentModal = ({
+  isOpen,
+  onClose,
+  amount,
+  productTitle,
   sellerName,
-  onPaymentSuccess 
+  onPaymentSuccess
 }: UPIPaymentModalProps) => {
   const [step, setStep] = useState<PaymentStep>("UPI_SELECT");
   const [selectedUPI, setSelectedUPI] = useState<string>("");
@@ -31,10 +31,30 @@ export const UPIPaymentModal = ({
   const [countdown, setCountdown] = useState<number>(5);
 
   const upiApps = [
-    { id: "gpay", name: "Google Pay", icon: "🔵", color: "bg-blue-500" },
-    { id: "phonepe", name: "PhonePe", icon: "🟣", color: "bg-purple-600" },
-    { id: "paytm", name: "Paytm", icon: "🔷", color: "bg-cyan-500" },
-    { id: "other", name: "Other UPI Apps", icon: "💳", color: "bg-gray-600" },
+    {
+      id: "gpay",
+      name: "Google Pay",
+      logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/512px-Google_Pay_Logo.svg.png",
+      color: "bg-white"
+    },
+    {
+      id: "phonepe",
+      name: "PhonePe",
+      logo: "/images/phonepe-logo.png",
+      color: "bg-white"
+    },
+    {
+      id: "paytm",
+      name: "Paytm",
+      logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/512px-Paytm_Logo_%28standalone%29.svg.png",
+      color: "bg-white"
+    },
+    {
+      id: "other",
+      name: "Other UPI Apps",
+      logo: "https://cdn-icons-png.flaticon.com/512/6963/6963703.png",
+      color: "bg-white"
+    },
   ];
 
   useEffect(() => {
@@ -83,17 +103,17 @@ export const UPIPaymentModal = ({
   };
 
   const generateQRCode = () => {
-    // Simulate a QR code with ASCII art
+    // Use actual QR code image
     return (
-      <div className="w-64 h-64 bg-white rounded-xl p-4 flex items-center justify-center border-4 border-primary/20">
-        <div className="grid grid-cols-8 gap-1">
-          {Array.from({ length: 64 }).map((_, i) => (
-            <div
-              key={i}
-              className={`w-3 h-3 ${Math.random() > 0.5 ? "bg-black" : "bg-white"}`}
-            />
-          ))}
-        </div>
+      <div className="w-64 h-64 bg-white rounded-xl p-3 flex items-center justify-center shadow-lg border-2 border-gray-200">
+        <img
+          src="/images/payment-qr.png"
+          onError={(e) => {
+            e.currentTarget.src = "https://i.imgur.com/8xM5YH9.png"; // Fallback
+          }}
+          alt="UPI QR Code"
+          className="w-full h-full object-contain"
+        />
       </div>
     );
   };
@@ -137,12 +157,12 @@ export const UPIPaymentModal = ({
                 </div>
 
                 {/* Escrow Notice */}
-                <div className="flex items-start gap-2 bg-primary/10 rounded-lg p-3 text-sm">
-                  <Shield className="w-4 h-4 text-primary mt-0.5" />
+                <div className="flex items-start gap-2 bg-primary/10 rounded-lg p-3 text-sm border border-primary/20">
+                  <Shield className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
                   <div>
-                    <p className="font-medium text-primary">Protected by Escrow</p>
+                    <p className="font-semibold text-primary">100% Safe & Secure Payment</p>
                     <p className="text-muted-foreground text-xs mt-1">
-                      Payment will be held securely until you confirm delivery
+                      Payment will be held securely until you confirm delivery. Full refund if item doesn't match.
                     </p>
                   </div>
                 </div>
@@ -155,10 +175,10 @@ export const UPIPaymentModal = ({
                       <button
                         key={app.id}
                         onClick={() => handleUPISelection(app.id)}
-                        className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-border hover:border-primary transition-colors"
+                        className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-border hover:border-primary hover:shadow-lg transition-all"
                       >
-                        <div className={`w-12 h-12 ${app.color} rounded-full flex items-center justify-center text-2xl`}>
-                          {app.icon}
+                        <div className={`w-16 h-16 ${app.color} rounded-xl flex items-center justify-center shadow-md p-2`}>
+                          <img src={app.logo} alt={app.name} className="w-full h-full object-contain" />
                         </div>
                         <span className="text-sm font-medium">{app.name}</span>
                       </button>
@@ -319,9 +339,12 @@ export const UPIPaymentModal = ({
                 </div>
                 <div className="border-t border-border pt-3 flex items-start gap-2">
                   <Shield className="w-4 h-4 text-primary mt-0.5" />
-                  <p className="text-xs text-muted-foreground">
-                    Your money is held securely. It will be released to the seller only after you confirm delivery.
-                  </p>
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    <p className="font-medium text-foreground">Buyer Protection Active:</p>
+                    <p>• Your money is held securely in escrow</p>
+                    <p>• Seller gets paid only after you confirm delivery</p>
+                    <p>• Full refund if item doesn't match description</p>
+                  </div>
                 </div>
               </div>
 

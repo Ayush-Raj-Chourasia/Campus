@@ -22,7 +22,7 @@ const Login = () => {
     try {
       // Call backend API for authentication
       const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
-      
+
       const response = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: {
@@ -54,10 +54,13 @@ const Login = () => {
       // Store user data and token in sessionStorage
       sessionStorage.setItem('currentUser', JSON.stringify(data.data.user));
       sessionStorage.setItem('authToken', data.data.token);
-      
+      if (data.data.user.theme) {
+        sessionStorage.setItem("theme", data.data.user.theme);
+      }
+
       toast.success(`Welcome back, ${data.data.user.name}!`);
       navigate('/marketplace');
-      
+
     } catch (error: any) {
       toast.error(error.message || 'Invalid email or password');
       console.error('Login error:', error);
@@ -147,7 +150,7 @@ const Login = () => {
                 </div>
               </div>
               <div className="flex justify-end">
-                <Link 
+                <Link
                   to="/forgot-password"
                   className="text-sm text-secondary hover:underline"
                 >
@@ -202,7 +205,7 @@ const Login = () => {
             Join thousands of verified students buying and selling on CampusX.
             Zero fraud. 100% student-to-student trust.
           </p>
-          
+
           <div className="mt-8 grid grid-cols-3 gap-4">
             {[
               { value: "50K+", label: "Students" },
