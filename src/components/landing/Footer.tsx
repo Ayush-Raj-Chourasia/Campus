@@ -1,4 +1,5 @@
 import { Logo } from "@/components/icons/Logo";
+import { Link } from "react-router-dom";
 import { 
   Twitter, 
   Instagram, 
@@ -10,27 +11,27 @@ import {
 
 const footerLinks = {
   Product: [
-    { label: "How it Works", href: "#how-it-works" },
-    { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
-    { label: "For Colleges", href: "#colleges" },
+    { label: "How it Works", href: "/how-it-works" },
+    { label: "Features", href: "/features" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "For Colleges", href: "/for-colleges" },
   ],
   Safety: [
-    { label: "Trust & Safety", href: "#safety" },
-    { label: "Escrow Protection", href: "#escrow" },
-    { label: "Verification", href: "#verification" },
-    { label: "Report Fraud", href: "#report" },
+    { label: "Trust & Safety", href: "/trust-safety" },
+    { label: "Escrow Protection", href: "/escrow-protection" },
+    { label: "Verification", href: "/verification" },
+    { label: "Report Fraud", href: "/report-fraud" },
   ],
   Company: [
-    { label: "About Us", href: "#about" },
-    { label: "Careers", href: "#careers" },
-    { label: "Blog", href: "#blog" },
-    { label: "Contact", href: "#contact" },
+    { label: "About Us", href: "/about" },
+    { label: "Careers", href: "/careers" },
+    { label: "Blog", href: "/blog" },
+    { label: "Contact", href: "/contact" },
   ],
   Legal: [
-    { label: "Privacy Policy", href: "#privacy" },
-    { label: "Terms of Service", href: "#terms" },
-    { label: "Cookie Policy", href: "#cookies" },
+    { label: "Privacy Policy", href: "/privacy-policy" },
+    { label: "Terms of Service", href: "/terms-of-service" },
+    { label: "Cookie Policy", href: "/cookie-policy" },
   ],
 };
 
@@ -75,12 +76,12 @@ export const Footer = () => {
               <ul className="space-y-3">
                 {links.map((link) => (
                   <li key={link.label}>
-                    <a
-                      href={link.href}
+                    <Link
+                      to={link.href}
                       className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {link.label}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
