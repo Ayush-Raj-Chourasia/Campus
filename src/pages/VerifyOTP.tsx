@@ -22,72 +22,81 @@ const VerifyOTP = () => {
   // State
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [signupData, setSignupData] = useState<any>(null);
   const [error, setError] = useState("");
 
-  // OTP Management
-  const [timeRemaining, setTimeRemaining] = useState(120); // 2 minutes = 120 seconds
+  // OTP Management with persistence
+  const [timeRemaining, setTimeRemaining] = useState(120);
+  const [otpExpiryTime, setOtpExpiryTime] = useState<number | null>(null);
   const [isOtpExpired, setIsOtpExpired] = useState(false);
   const [resendCount, setResendCount] = useState(0);
-  const [resendCooldown, setResendCooldown] = useState(0);
   const [attemptsRemaining, setAttemptsRemaining] = useState(5);
 
-  const MAX_RESEND_ATTEMPTS = 2;
-  const RESEND_COOLDOWN_SECONDS = 60;
+  const MAX_RESEND_ATTEMPTS = 3;
+  const OTP_VALIDITY_SECONDS = 120; // 2 minutes
 
-  // Initialize from sessionStorage
+  // Initialize from sessionStorage and restore timer state
   useEffect(() => {
     const data = sessionStorage.getItem("signupData");
     if (!data) {
-      // Redirect to signup if no data
       navigate("/signup");
       return;
     }
-    setSignupData(JSON.parse(data));
-    // Start initial resend cooldown so user can't spam immediately
-    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    
+    const parsedData = JSON.parse(data);
+    setSignupData(parsedData);
+
+    // Restore OTP expiry time from sessionStorage (persist across refresh)
+    const storedExpiry = sessionStorage.getItem("otpExpiryTime");
+    const storedResendCount = sessionStorage.getItem("resendCount");
+    
+    if (storedResendCount) {
+      setResendCount(parseInt(storedResendCount));
+    }
+
+    if (storedExpiry) {
+      const expiryTime = parseInt(storedExpiry);
+      setOtpExpiryTime(expiryTime);
+      
+      const now = Date.now();
+      const remaining = Math.max(0, Math.floor((expiryTime - now) / 1000));
+      
+      if (remaining > 0) {
+        setTimeRemaining(remaining);
+        setIsOtpExpired(false);
+      } else {
+        setTimeRemaining(0);
+        setIsOtpExpired(true);
+        setError("Verification code expired. Please resend.");
+      }
+    } else {
+      // First time - set expiry time
+      const expiryTime = Date.now() + (OTP_VALIDITY_SECONDS * 1000);
+      setOtpExpiryTime(expiryTime);
+      sessionStorage.setItem("otpExpiryTime", expiryTime.toString());
+    }
   }, [navigate]);
 
-  // Main OTP Timer (2 minutes)
+  // Main OTP Timer - continues from where it left off
   useEffect(() => {
-    if (isOtpExpired) return;
+    if (isOtpExpired || !otpExpiryTime) return;
 
     const timer = setInterval(() => {
-      setTimeRemaining((prev) => {
-        if (prev <= 1) {
-          setIsOtpExpired(true);
-          // set appropriate error message depending on resend availability
-          if (resendCount < MAX_RESEND_ATTEMPTS) {
-            setError("Verification code expired. Please resend.");
-          } else {
-            setError("Verification time expired. Please restart signup.");
-          }
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
+      const now = Date.now();
+      const remaining = Math.max(0, Math.floor((otpExpiryTime - now) / 1000));
+      
+      setTimeRemaining(remaining);
+      
+      if (remaining <= 0) {
+        setIsOtpExpired(true);
+        setError("Verification code expired. Please resend.");
+        clearInterval(timer);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isOtpExpired, resendCount]);
-
-  // Resend Cooldown Timer (1 minute)
-  useEffect(() => {
-    if (resendCooldown <= 0) return;
-
-    const timer = setInterval(() => {
-      setResendCooldown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [resendCooldown]);
+  }, [isOtpExpired, otpExpiryTime]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -151,15 +160,17 @@ const VerifyOTP = () => {
 
       // Success! Store JWT token and navigate to marketplace
       if (data.data?.token) {
-        localStorage.setItem('token', data.data.token);
-        localStorage.setItem('user', JSON.stringify(data.data.user));
+        sessionStorage.setItem('authToken', data.data.token);
+        sessionStorage.setItem('currentUser', JSON.stringify(data.data.user));
       }
 
-      toast.success("✅ Account verified and created!");
+      toast.success("✅ Account verified successfully!");
 
-      // Clear signup data and navigate to marketplace
+      // Clear signup data and OTP timer from sessionStorage
       sessionStorage.removeItem("signupData");
-      setTimeRemaining(0);
+      sessionStorage.removeItem("otpExpiryTime");
+      sessionStorage.removeItem("resendCount");
+      
       navigate("/marketplace");
 
     } catch (error: any) {
@@ -181,19 +192,16 @@ const VerifyOTP = () => {
 
   const handleResendOtp = async () => {
     if (resendCount >= MAX_RESEND_ATTEMPTS) {
-      toast.error("Resend limit reached. Please try again later.");
+      toast.error("Maximum resend attempts reached. Please signup again.");
+      navigate("/signup");
       return;
     }
 
-    if (resendCooldown > 0) {
-      toast.error(`Please wait ${resendCooldown}s before requesting a new code`);
-      return;
-    }
-
-    setIsLoading(true);
+    setIsResending(true);
+    setError("");
 
     try {
-      // Call real backend API to resend OTP
+      // Call real backend API to resend OTP (generates NEW OTP, invalidates old one)
       const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
       
       const response = await fetch(`${API_URL}/api/auth/send-otp`, {
@@ -212,32 +220,36 @@ const VerifyOTP = () => {
         throw new Error(data.message || 'Failed to resend OTP');
       }
 
-      // Reset OTP timer and update resend count
-      setTimeRemaining(120); // Reset to 2 minutes
+      // NEW OTP generated - old OTP is now invalid
+      // Reset timer with NEW expiry time
+      const newExpiryTime = Date.now() + (OTP_VALIDITY_SECONDS * 1000);
+      setOtpExpiryTime(newExpiryTime);
+      sessionStorage.setItem("otpExpiryTime", newExpiryTime.toString());
+      
+      setTimeRemaining(OTP_VALIDITY_SECONDS);
       setIsOtpExpired(false);
       setOtp("");
-      setResendCount((prev) => prev + 1);
-      setResendCooldown(RESEND_COOLDOWN_SECONDS); // Start 1-minute cooldown
-      setError("");
-      setAttemptsRemaining(5); // Reset attempts
+      setAttemptsRemaining(5);
+      
+      const newResendCount = resendCount + 1;
+      setResendCount(newResendCount);
+      sessionStorage.setItem("resendCount", newResendCount.toString());
 
       // Update sessionStorage with new OTP (for dev mode)
       if (data.otp) {
         const storedData = JSON.parse(sessionStorage.getItem("signupData") || "{}");
         storedData.otp = data.otp;
         sessionStorage.setItem("signupData", JSON.stringify(storedData));
-        
-        // Demo log
-        // eslint-disable-next-line no-console
-        console.info("[DEMO] Resent Email OTP:", data.otp);
+        console.info("[DEMO] New OTP sent:", data.otp);
       }
 
       toast.success(`✅ New verification code sent to ${signupData?.email}`);
       
     } catch (error: any) {
+      setError(error.message || "Failed to resend OTP");
       toast.error(error.message || "Failed to resend OTP");
     } finally {
-      setIsLoading(false);
+      setIsResending(false);
     }
   };
 
@@ -376,12 +388,12 @@ const VerifyOTP = () => {
               Didn't receive code?{' '}
               <button
                 onClick={handleResendOtp}
-                disabled={resendCooldown > 0 || isLoading || resendCount >= MAX_RESEND_ATTEMPTS || isLocked}
+                disabled={!isOtpExpired || isResending || resendCount >= MAX_RESEND_ATTEMPTS || isLocked}
                 className={
-                  `inline font-medium ml-1 ${resendCooldown > 0 || resendCount >= MAX_RESEND_ATTEMPTS || isLocked ? 'text-green-300 pointer-events-none cursor-not-allowed' : 'text-green-600 hover:underline cursor-pointer'}`
+                  `inline font-medium ml-1 ${!isOtpExpired || isResending || resendCount >= MAX_RESEND_ATTEMPTS || isLocked ? 'text-green-300 pointer-events-none cursor-not-allowed' : 'text-green-600 hover:underline cursor-pointer'}`
                 }
               >
-                Resend
+                {isResending ? 'Sending...' : `Resend ${resendCount < MAX_RESEND_ATTEMPTS ? `(${MAX_RESEND_ATTEMPTS - resendCount} left)` : ''}`}
               </button>
             </p>
           </div>
