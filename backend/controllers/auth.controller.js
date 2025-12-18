@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const sendEmail = require('../utils/sendEmail');
 
 // @desc    Register new user
 // @route   POST /api/auth/register
@@ -148,6 +149,51 @@ const register = async (req, res) => {
       otp = user.generateOTP();
       await user.save();
       console.log(`[OTP] ${email}: ${otp}`);
+
+      // Send OTP via email
+      try {
+        await sendEmail({
+          to: email,
+          subject: 'Verify Your CampusX Account',
+          text: `Your OTP verification code is: ${otp}\n\nThis code will expire in 10 minutes.\n\nIf you didn't request this, please ignore this email.`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f4f4f4;">
+              <div style="background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <h1 style="color: #2563eb; text-align: center; margin-bottom: 20px;">
+                  🎓 Welcome to CampusX!
+                </h1>
+                <p style="font-size: 16px; color: #333; margin-bottom: 20px;">
+                  Hi ${name},
+                </p>
+                <p style="font-size: 16px; color: #333; margin-bottom: 30px;">
+                  Thank you for signing up! Please verify your email address by entering this OTP code:
+                </p>
+                <div style="background-color: #f0f9ff; border: 2px solid #2563eb; border-radius: 8px; padding: 20px; text-align: center; margin: 30px 0;">
+                  <p style="font-size: 14px; color: #666; margin-bottom: 10px;">Your Verification Code:</p>
+                  <h2 style="font-size: 36px; color: #2563eb; margin: 0; letter-spacing: 8px; font-weight: bold;">
+                    ${otp}
+                  </h2>
+                </div>
+                <p style="font-size: 14px; color: #666; margin-top: 20px;">
+                  ⏰ This code will expire in <strong>10 minutes</strong>.
+                </p>
+                <p style="font-size: 14px; color: #666; margin-top: 20px;">
+                  If you didn't request this verification code, please ignore this email.
+                </p>
+                <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+                <p style="font-size: 12px; color: #999; text-align: center;">
+                  © 2025 CampusX - Campus Marketplace Platform<br>
+                  This is an automated message, please do not reply.
+                </p>
+              </div>
+            </div>
+          `
+        });
+        console.log('✅ OTP email sent successfully to:', email);
+      } catch (emailError) {
+        console.error('❌ Failed to send OTP email:', emailError.message);
+        // Don't fail registration if email fails, user can resend OTP
+      }
     }
 
     // Test account gets immediate JWT token
