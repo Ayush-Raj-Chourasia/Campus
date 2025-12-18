@@ -153,6 +153,39 @@ const Product = () => {
     navigate(`/chat/${id}`);
   };
 
+  const handleDeleteListing = async () => {
+    if (!window.confirm('Are you sure you want to delete this listing?')) {
+      return;
+    }
+
+    try {
+      const token = sessionStorage.getItem('authToken');
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      
+      const response = await fetch(`${API_URL}/api/listings/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        toast.success('Listing deleted successfully');
+        navigate('/my-listings');
+      } else {
+        toast.error('Failed to delete listing');
+      }
+    } catch (error) {
+      console.error('Error deleting listing:', error);
+      toast.error('Error deleting listing');
+    }
+  };
+
+  // Check if current user is the owner
+  const isOwner = currentUser && product && 
+    String(currentUser.id) === String(product.sellerId);
+
   const getCurrentStepIndex = () => {
     return escrowSteps.findIndex(s => s.state === currentEscrowState);
   };
