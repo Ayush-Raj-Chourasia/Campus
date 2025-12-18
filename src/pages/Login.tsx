@@ -147,13 +147,12 @@ const Login = () => {
                 </div>
               </div>
               <div className="flex justify-end">
-                <button 
-                  type="button"
-                  onClick={() => toast.info("Password reset link sent to your email!")}
+                <Link 
+                  to="/forgot-password"
                   className="text-sm text-secondary hover:underline"
                 >
                   Forgot password?
-                </button>
+                </Link>
               </div>
             </div>
 

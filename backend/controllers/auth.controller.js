@@ -537,11 +537,201 @@ const verifyOTP = async (req, res) => {
   }
 };
 
+// @desc    Forgot Password - Send reset link via email
+// @route   POST /api/auth/forgot-password
+// @access  Public
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your email address'
+      });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      // Don't reveal if user exists or not for security
+      return res.status(200).json({
+        success: true,
+        message: 'If an account exists with this email, you will receive a password reset link.'
+      });
+    }
+
+    // Generate 6-digit reset code (like OTP)
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const crypto = require('crypto');
+    
+    // Hash the reset code before storing
+    user.resetPasswordToken = crypto.createHash('sha256').update(resetCode).digest('hex');
+    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
+    await user.save();
+
+    console.log(`[Password Reset] ${email}: ${resetCode}`);
+    console.log('[Password Reset] Token expires:', user.resetPasswordExpires);
+
+    // Send reset code via email
+    try {
+      await sendEmail({
+        to: email,
+        subject: 'CampusX - Password Reset Code',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f4f4f4;">
+            <div style="background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+              <h1 style="color: #2563eb; text-align: center; margin-bottom: 20px;">
+                🔒 Password Reset Request
+              </h1>
+              <p style="font-size: 16px; color: #333; margin-bottom: 20px;">
+                Hi ${user.name},
+              </p>
+              <p style="font-size: 16px; color: #333; margin-bottom: 30px;">
+                We received a request to reset your password. Use this code to reset your password:
+              </p>
+              <div style="background-color: #f0f9ff; border: 2px solid #2563eb; border-radius: 8px; padding: 20px; text-align: center; margin: 30px 0;">
+                <p style="font-size: 14px; color: #666; margin-bottom: 10px;">Your Reset Code:</p>
+                <h2 style="font-size: 36px; color: #2563eb; margin: 0; letter-spacing: 8px; font-weight: bold;">
+                  ${resetCode}
+                </h2>
+              </div>
+              <p style="font-size: 14px; color: #666; margin-top: 20px;">
+                ⏰ This code will expire in <strong>15 minutes</strong>.
+              </p>
+              <p style="font-size: 14px; color: #666; margin-top: 20px;">
+                If you didn't request a password reset, please ignore this email and your password will remain unchanged.
+              </p>
+              <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+              <p style="font-size: 12px; color: #999; text-align: center;">
+                © 2025 CampusX - Campus Marketplace Platform<br>
+                This is an automated message, please do not reply.
+              </p>
+            </div>
+          </div>
+        `
+      });
+      console.log('✅ Password reset email sent to:', email);
+    } catch (emailError) {
+      console.error('❌ Failed to send reset email:', emailError.message);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'If an account exists with this email, you will receive a password reset code.',
+      // For development only - remove in production
+      resetCode: process.env.NODE_ENV === 'production' ? undefined : resetCode
+    });
+
+  } catch (error) {
+    console.error('Forgot Password Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error processing password reset request',
+      error: error.message
+    });
+  }
+};
+
+// @desc    Reset Password with code
+// @route   POST /api/auth/reset-password
+// @access  Public
+const resetPassword = async (req, res) => {
+  try {
+    const { email, resetCode, newPassword } = req.body;
+
+    if (!email || !resetCode || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide email, reset code, and new password'
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long'
+      });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() }).select('+resetPasswordToken +resetPasswordExpires');
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid reset code or email'
+      });
+    }
+
+    // Check if reset token exists
+    if (!user.resetPasswordToken || !user.resetPasswordExpires) {
+      return res.status(400).json({
+        success: false,
+        message: 'No password reset request found. Please request a new reset code.'
+      });
+    }
+
+    // Check if token has expired
+    if (user.resetPasswordExpires < Date.now()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reset code has expired. Please request a new one.'
+      });
+    }
+
+    // Hash the provided reset code and compare
+    const crypto = require('crypto');
+    const hashedResetCode = crypto.createHash('sha256').update(resetCode).digest('hex');
+
+    if (user.resetPasswordToken !== hashedResetCode) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid reset code'
+      });
+    }
+
+    // Update password (will be hashed by pre-save hook)
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    console.log(`✅ Password reset successful for: ${email}`);
+
+    // Generate JWT token for immediate login
+    const token = user.generateToken();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successful! You can now login with your new password.',
+      data: {
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          college: user.college,
+          verified: user.verified,
+          trustScore: user.trustScore
+        },
+        token
+      }
+    });
+
+  } catch (error) {
+    console.error('Reset Password Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error resetting password',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   register,
   login,
   getProfile,
   updateProfile,
   sendOTP,
-  verifyOTP
+  verifyOTP,
+  forgotPassword,
+  resetPassword
 };
