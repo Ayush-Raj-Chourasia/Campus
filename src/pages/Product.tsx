@@ -66,7 +66,7 @@ const Product = () => {
           return;
         }
 
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
         const response = await fetch(`${API_URL}/api/listings/${id}`, {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -160,7 +160,7 @@ const Product = () => {
 
     try {
       const token = sessionStorage.getItem('authToken');
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
       
       const response = await fetch(`${API_URL}/api/listings/${id}`, {
         method: 'DELETE',

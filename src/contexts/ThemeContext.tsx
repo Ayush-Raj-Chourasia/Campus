@@ -26,8 +26,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const token = sessionStorage.getItem('authToken');
       if (token) {
         try {
+          const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
           // Fetch current user profile to get saved theme
-          const response = await fetch('http://localhost:5000/api/auth/profile', {
+          const response = await fetch(`${API_URL}/api/auth/profile`, {
             headers: {
               'Authorization': `Bearer ${token}`
             }
@@ -60,7 +61,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const token = sessionStorage.getItem('authToken');
       if (token) {
         try {
-          await fetch('http://localhost:5000/api/auth/profile', {
+          const API_URL = import.meta.env.VITE_API_URL || 'https://campusx-rg-axgefjeqgae2bpfs.eastasia-01.azurewebsites.net';
+          await fetch(`${API_URL}/api/auth/profile`, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
