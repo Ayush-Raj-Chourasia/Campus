@@ -387,7 +387,7 @@ This project is part of a competition submission. All rights reserved by Team Ca
 
 ---
 
-**Made with ❤️ by Team CampusX**  
+**Made with ❤️ by Team Idiotics**  
 *Building a safer campus marketplace for students across India*
 
 ---
@@ -402,4 +402,4 @@ This project is part of a competition submission. All rights reserved by Team Ca
 
 **Status:** 🚧 In Development (Round 2 Prototype Phase)  
 **Version:** 1.0.0-prototype  
-**Last Updated:** December 2024
+**Last Updated:** December 2025
